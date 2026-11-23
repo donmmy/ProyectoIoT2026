@@ -119,6 +119,15 @@ def _hhmmss(iso):
     return iso[11:19] if iso else "-"
 
 
+UNKNOWN_GROUP = "Sin identificar"
+
+
+def _group_key(label, members, risk_by_mac):
+    """Orden de las carpetas: la de peor riesgo primero, luego la más grande; Sin identificar al final."""
+    worst = min((report.RISK_ORDER.get(risk_by_mac.get(d.mac), 9) for d in members), default=9)
+    return (label == UNKNOWN_GROUP, worst, -len(members), label)
+
+
 SUMMARY_META_KEYS = ("mode", "pcap", "iface", "network", "listen_seconds", "cve_search", "saved_pcap")
 
 
@@ -156,7 +165,9 @@ class ScannerApp(ttk.Frame):
         self.cve = tk.BooleanVar(value=False)
         self.save_pcap = tk.BooleanVar(value=False)
         self.filter_text = tk.StringVar()
-        self._all_rows = []   # iids de la tabla, para el filtro
+        self._all_rows = []   # (mac, carpeta) de cada fila, para el filtro
+        self._groups = {}     # carpeta -> {"label", "total"}
+        self._group_order = []
         setup_logging(extra_handler=_QueueLogHandler(self.queue))
 
         master.title("Escáner de dispositivos IoT")
@@ -237,10 +248,9 @@ class ScannerApp(ttk.Frame):
         pane = ttk.PanedWindow(dev_tab, orient="vertical")
         pane.pack(fill="both", expand=True)
 
-        cols = ("ip", "mac", "vendor", "hostname", "tipo", "conf", "riesgo", "pkts", "alertas", "cves")
-        heads = ("IP", "MAC", "Fabricante", "Hostname", "Tipo probable", "Confianza", "Riesgo", "Paquetes",
-                 "Alertas", "CVE")
-        widths = (110, 130, 170, 140, 250, 80, 70, 70, 60, 50)
+        cols = ("ip", "mac", "vendor", "hostname", "conf", "riesgo", "pkts", "alertas", "cves")
+        heads = ("IP", "MAC", "Fabricante", "Hostname", "Confianza", "Riesgo", "Paquetes", "Alertas", "CVE")
+        widths = (110, 130, 150, 140, 80, 70, 70, 60, 50)
         table_frame = ttk.Frame(pane)
         bar = ttk.Frame(table_frame)
         bar.pack(fill="x", pady=(0, 4))
@@ -250,7 +260,11 @@ class ScannerApp(ttk.Frame):
         self.filter_info = ttk.Label(bar, foreground="#555")
         self.filter_info.pack(side="left", padx=6)
         self.filter_text.trace_add("write", lambda *_: self._apply_filter())
-        self.tree = self._make_tree(table_frame, cols, heads, widths)
+        ttk.Button(bar, text="Contraer todo", command=lambda: self._open_groups(False)).pack(side="right")
+        ttk.Button(bar, text="Expandir todo", command=lambda: self._open_groups(True)).pack(side="right", padx=4)
+        # Una "carpeta" por tipo probable; "Sin identificar" empieza cerrada y va al final
+        self.tree = self._make_tree(table_frame, cols, heads, widths, tree_column="Tipo probable")
+        self.tree.tag_configure("grupo", font=("TkDefaultFont", 9, "bold"))
         self.tree.bind("<<TreeviewSelect>>", self._on_select)
         pane.add(table_frame, weight=3)
 
@@ -280,8 +294,12 @@ class ScannerApp(ttk.Frame):
         self.summary_text = self._make_text_tab("Resumen")
         self.log = self._make_text_tab("Registro")
 
-    def _make_tree(self, parent, cols, heads, widths):
-        tree = ttk.Treeview(parent, columns=cols, show="headings", selectmode="browse")
+    def _make_tree(self, parent, cols, heads, widths, tree_column=None):
+        tree = ttk.Treeview(parent, columns=cols, show="tree headings" if tree_column else "headings",
+                            selectmode="browse")
+        if tree_column:
+            tree.heading("#0", text=tree_column)
+            tree.column("#0", width=210, anchor="w")
         for c, h, w in zip(cols, heads, widths):
             tree.heading(c, text=h, command=lambda c=c, t=tree: self._sort_tree(t, c, False))
             tree.column(c, width=w, anchor="w")
@@ -468,16 +486,25 @@ class ScannerApp(ttk.Frame):
             alerts_by_mac[a["mac"]] = alerts_by_mac.get(a["mac"], 0) + 1
 
         self.tree.delete(*self.tree.get_children())
-        self._all_rows = []
-        for d in sorted(devices.values(), key=report._sort_key):
-            best = d.labels[0] if d.labels else {}
-            # Dispositivos solo IPv6 (Matter/Thread): se muestra su primera IPv6
-            ip = d.ip or (sorted(d.ipv6)[0] if d.ipv6 else "-")
-            self.tree.insert("", "end", iid=d.mac, values=(
-                ip, d.mac, d.vendor, d.hostname or "-",
-                best.get("label", "Sin identificar"), best.get("confidence", "-"),
-                risk_by_mac.get(d.mac, "-"), d.packet_count, alerts_by_mac.get(d.mac, 0) or "", len(d.cves) or ""))
-            self._all_rows.append(d.mac)
+        self._all_rows, self._groups = [], {}
+        members = {}
+        for d in devices.values():
+            members.setdefault(d.labels[0]["label"] if d.labels else UNKNOWN_GROUP, []).append(d)
+        self._group_order = []
+        for label in sorted(members, key=lambda g: _group_key(g, members[g], risk_by_mac)):
+            gid = f"grupo:{label}"
+            self.tree.insert("", "end", iid=gid, text=label, open=label != UNKNOWN_GROUP, tags=("grupo",))
+            self._groups[gid] = {"label": label, "total": len(members[label])}
+            self._group_order.append(gid)
+            for d in sorted(members[label], key=report._sort_key):
+                best = d.labels[0] if d.labels else {}
+                # Dispositivos solo IPv6 (Matter/Thread): se muestra su primera IPv6
+                ip = d.ip or (sorted(d.ipv6)[0] if d.ipv6 else "-")
+                self.tree.insert(gid, "end", iid=d.mac, values=(
+                    ip, d.mac, d.vendor, d.hostname or "-", best.get("confidence", "-"),
+                    risk_by_mac.get(d.mac, "-"), d.packet_count, alerts_by_mac.get(d.mac, 0) or "",
+                    len(d.cves) or ""))
+                self._all_rows.append((d.mac, gid))
         self._apply_filter()
 
         self.alerts.delete(*self.alerts.get_children())
@@ -531,6 +558,13 @@ class ScannerApp(ttk.Frame):
 
     def _on_select(self, _event=None):
         sel = self.tree.selection()
+        if sel and sel[0] in self._groups:          # una carpeta: resumen del grupo
+            g = self._groups[sel[0]]
+            shown = len(self.tree.get_children(sel[0]))
+            self._set_text(self.detail, f"{g['label']}: {g['total']} dispositivos"
+                           + (f" ({shown} con el filtro actual)" if shown != g["total"] else "")
+                           + ".\nAbre la carpeta y elige uno para ver su detalle.")
+            return
         dev = self.devices.get(sel[0]) if sel else None
         if not dev:
             return
@@ -566,33 +600,53 @@ class ScannerApp(ttk.Frame):
         self._set_text(self.detail, "\n".join(lines))
 
     def _sort_tree(self, tree, col, reverse):
-        rows = [(tree.set(k, col), k) for k in tree.get_children("")]
-
         def key(item):
             v = item[0]
             if v in report.RISK_ORDER:        # ALTO, MEDIO, BAJO por gravedad, no por orden alfabético
                 return (0, report.RISK_ORDER[v])
             return (0, int(v)) if str(v).isdigit() else (1, str(v).lower())
-        rows.sort(key=key, reverse=reverse)
-        for i, (_, k) in enumerate(rows):
-            tree.move(k, "", i)
+        # En la tabla de dispositivos se ordena dentro de cada carpeta; las carpetas no se mueven
+        parents = self._group_order if tree is self.tree else [""]
+        for parent in parents:
+            rows = [(tree.set(k, col), k) for k in tree.get_children(parent)]
+            rows.sort(key=key, reverse=reverse)
+            for i, (_, k) in enumerate(rows):
+                tree.move(k, parent, i)
         tree.heading(col, command=lambda: self._sort_tree(tree, col, not reverse))
+
+    def _open_groups(self, open_):
+        for gid in self._group_order:
+            self.tree.item(gid, open=open_)
+
+    def device_rows(self):
+        """Dispositivos visibles en la tabla, dentro de sus carpetas."""
+        return [k for gid in self.tree.get_children("") for k in self.tree.get_children(gid)]
 
     # ---------------- filtro ----------------
 
     def _apply_filter(self):
         """Muestra solo las filas que contienen el texto (IP, MAC, fabricante, hostname, tipo...)."""
         needle = self.filter_text.get().strip().lower()
-        shown = 0
-        for iid in self._all_rows:
-            values = " ".join(str(v) for v in self.tree.item(iid, "values")).lower()
-            if not needle or needle in values:
-                self.tree.reattach(iid, "", "end")
-                shown += 1
+        shown = {gid: 0 for gid in self._group_order}
+        for mac, gid in self._all_rows:
+            values = " ".join(str(v) for v in self.tree.item(mac, "values")).lower()
+            if not needle or needle in values or needle in self._groups[gid]["label"].lower():
+                self.tree.reattach(mac, gid, "end")
+                shown[gid] += 1
             else:
-                self.tree.detach(iid)
+                self.tree.detach(mac)
+        for i, gid in enumerate(self._group_order):
+            g, n = self._groups[gid], shown[gid]
+            if needle and not n:
+                self.tree.detach(gid)               # carpeta sin coincidencias: fuera
+                continue
+            self.tree.reattach(gid, "", i)
+            count = f"{n} de {g['total']}" if needle else str(g["total"])
+            # Al filtrar se abren las carpetas con resultados; sin filtro, como al principio
+            self.tree.item(gid, text=f"{g['label']}  ({count})",
+                           open=True if needle else g["label"] != UNKNOWN_GROUP)
         total = len(self._all_rows)
-        self.filter_info.configure(text=f"{shown} de {total}" if needle else "")
+        self.filter_info.configure(text=f"{sum(shown.values())} de {total}" if needle else "")
 
     # ---------------- exportar ----------------
 

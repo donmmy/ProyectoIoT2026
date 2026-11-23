@@ -35,7 +35,7 @@ Documento de planteamiento: `Desarrollo de Herramientas de Ciberseguridad.pdf`
 | 5 | Triaje asistido por IA (datos anonimizados y saneados) | ⏳ Pendiente (opcional) |
 | 6 | Pruebas en laboratorio real vs. Wireshark, casos de prueba, memoria, `AI_USAGE.md` | 🔄 En curso: primera prueba en red compartida (2026-11-19) |
 
-Tests: **196 pasan** (`pytest`), con tráfico sintético; no requieren root ni red. Cobertura del
+Tests: **197 pasan** (`pytest`), con tráfico sintético; no requieren root ni red. Cobertura del
 paquete `iot_scanner`: 94 %. CI en GitHub Actions (`.github/workflows/ci.yml`) en cada push.
 
 ## Estructura
@@ -332,3 +332,5 @@ Opciones: `-i`, `-n`, `-t`, `--arp-timeout`, `--arp-interval`, `--sniff-only`, `
   fallos corregidos (IP del router, regla UPnP). Tests 169 → 188. Asistido por Claude.
 - **2026-11-23** — Hito 6: horas de primer/último paquete por dispositivo y script de evaluación
   (`iot_scanner/evaluate.py`). Tests 188 → 196. Asistido por Claude.
+- **2026-11-23** — GUI: tabla agrupada en carpetas por tipo ("Sin identificar" al final y
+  cerrada); revisada en pantalla por primera vez (casillas, Riesgo, CVE). Tests 196 → 197.

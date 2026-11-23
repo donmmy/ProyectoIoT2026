@@ -24,6 +24,7 @@ depende de IA en tiempo de ejecución.
 | 2026-11-19 | Claude (Claude Code) | `--save-pcap` | Guardar la captura en vivo en un `.pcap` (CLI y casilla en la GUI) para comparar con Wireshark y repetir el análisis en el Hito 6; 10 tests nuevos. Pedido por el autor ("sí, añádelo"), que creía tenerlo hecho en otro ordenador sin subir: en el repositorio no existía en ningún commit. |
 | 2026-11-19 | Claude (Claude Code) | Hito 6: primera prueba real | Comparación en local de una captura de Wireshark y otra del programa con `tshark`; corrección de dos fallos encontrados (IP pública del router, falsos positivos de la regla UPnP); 19 tests nuevos que los reproducen con tráfico sintético. Pedido por el autor ("aquí están los 2 informes" + "sí, corrige ambos"). |
 | 2026-11-23 | Claude (Claude Code) | Hito 6: horas y evaluación | `first_seen`/`last_seen` por dispositivo y `iot_scanner/evaluate.py` (plantilla de verdad, exactitud, precisión/exhaustividad/F1 por regla, exactitud por confianza, matriz de confusión); 8 tests nuevos. Propuesto por Claude al preguntar el autor por más mejoras; el autor eligió estas dos ("sí, esas dos"). |
+| 2026-11-23 | Claude (Claude Code) | GUI: carpetas por tipo | Tabla de dispositivos agrupada en carpetas plegables por tipo ("Sin identificar" al final y cerrada), filtro y orden dentro de las carpetas, botones Expandir/Contraer; 1 test nuevo. Pedido por el autor ("me gustaría ordenarlo para no tener que ver los dispositivos desconocidos"; eligió "grupos plegables en la GUI"). Revisada por primera vez en pantalla con una captura de la ventana. |
 
 ### Prompt del prototipo inicial (antes del 2026-10-18)
 
@@ -114,7 +115,7 @@ Kiro decía "92 % de cobertura": era el 95 % antes de estos cambios y sigue sié
 
 ## Validación del código generado
 
-- **Pruebas funcionales:** `pytest` con 196 casos sobre tráfico sintético (todos pasan); cobertura del paquete
+- **Pruebas funcionales:** `pytest` con 197 casos sobre tráfico sintético (todos pasan); cobertura del paquete
   `iot_scanner` 94 % y de las reglas 15/15. Se repiten en GitHub Actions en cada push.
   Primera prueba real frente a Wireshark el 2026-11-19 (red compartida, ver `programa_codigos.md`);
   falta la del laboratorio propio con el portátil como punto de acceso (Hito 6).

@@ -203,7 +203,7 @@ Para el Hito 6: una sola captura que luego se abre en Wireshark y se vuelve a an
 | La espera de la captura, aparte | `_wait_capture()` | `sniffer.py:596-616` | El mismo bucle de antes (plazo, `stop_event`, Ctrl+C, reintentos), movido a una función |
 | Solo tiene sentido con escucha en vivo | `p.error(...)` | `net_device_scanner.py:79` | No se combina con `--pcap` ni con `--no-sniff`; con `-t 0` avisa de que no se guarda nada |
 | La captura es un dato sensible (todo el tráfico en claro) | aviso en el registro, `.gitignore` | `sniffer.py:575-576` | Excluida de git (`*.pcap`); con `--anonymize` el informe solo guarda el nombre del fichero |
-| GUI | casilla y diálogo "Guardar captura" | `gui.py:222-225`, `:361-367` | Solo activa en modos con escucha; si se cancela el diálogo, no se empieza |
+| GUI | casilla y diálogo "Guardar captura" | `gui.py:233-236`, `:379-385` | Solo activa en modos con escucha; si se cancela el diálogo, no se empieza |
 
 La fase de ARP scan no se guarda (la hace `srp` antes de escuchar): la captura empieza con la
 escucha pasiva.
@@ -320,7 +320,7 @@ Qwen (otro asistente de IA) propuso una lista de mejoras; el autor eligió estas
 | Separar **salida** (la tabla, el resumen: stdout) de **registro** (progreso y avisos: stderr / fichero) | `setup_logging()` | `logsetup.py:29-58` | `print_table`/`print_summary` siguen con `print`; el resto pasa a `logging` |
 | Niveles: DEBUG (detalle), INFO (progreso), WARNING/ERROR (avisos) | `ConsoleFormatter` | `logsetup.py:19-26` | En consola se mantiene el estilo `[*]` / `[!]`; `[.]` para depuración |
 | Registro persistente para depurar | `--log scanner.log`, `-v` | `net_device_scanner.py:72-73`, `logsetup.py:50-54` | El fichero recibe todo (DEBUG) con fecha y módulo |
-| Un logger por módulo bajo `iot_scanner` | `log = logging.getLogger(__name__)` | todos los módulos | La GUI cuelga su propio handler para la pestaña Registro (`gui.py:125`) |
+| Un logger por módulo bajo `iot_scanner` | `log = logging.getLogger(__name__)` | todos los módulos | La GUI cuelga su propio handler para la pestaña Registro (`gui.py:134`) |
 
 El registro y la consola **no se anonimizan**: son para el analista. Solo los ficheros
 exportados con `--anonymize` llevan seudónimos.
@@ -335,7 +335,7 @@ exportados con `--anonymize` llevan seudónimos.
 | Coherencia dentro del informe | `pseudo(kind, value)` | `report.py:221-230` | El mismo dispositivo tiene el mismo seudónimo en JSON, CSV y alertas; distinto en otro informe |
 | Datos que escribe el usuario pueden delatar dónde está | `_anonymize_banner()` | `report.py:260-264` | `ONVIF:name=HIKVISION Entrada` → `ONVIF:name=name-…` |
 | La ruta del `.pcap` lleva el usuario del equipo | `re.split(r"[\\/]", ...)` | `report.py:287-291` | `C:\Users\…\lab.pcap` → `lab.pcap`, también en Linux (`os.path.basename` solo entiende el separador del sistema: fallo de la CI del 2026-10-26) |
-| Solo afecta a lo exportado | `export()` | `net_device_scanner.py:141-153`; casilla en `gui.py:315` | La tabla en pantalla sigue mostrando los datos reales |
+| Solo afecta a lo exportado | `export()` | `net_device_scanner.py:141-153`; casilla en `gui.py:333` | La tabla en pantalla sigue mostrando los datos reales |
 
 Limitación: las consultas DNS y el SNI se conservan porque son evidencia técnica, pero en
 un móvil pueden revelar hábitos de navegación.
@@ -366,7 +366,24 @@ un móvil pueden revelar hábitos de navegación.
 
 | Teoría | Código | Dónde | Qué hace |
 |---|---|---|---|
-| Filtrar sin perder datos: ocultar filas, no borrarlas | `tree.detach` / `tree.reattach` | `gui.py:583-596` | Busca el texto en IP, MAC, fabricante, hostname y tipo mientras se escribe; muestra "N de M" |
+| Filtrar sin perder datos: ocultar filas, no borrarlas | `tree.detach` / `tree.reattach` | `gui.py:627-650` | Busca el texto en IP, MAC, fabricante, hostname y tipo mientras se escribe; muestra "N de M" |
+
+### Carpetas por tipo en la tabla (2026-11-23)
+
+En la red de la universidad, 62 de 156 dispositivos salían "Sin identificar" y tapaban al resto.
+La tabla se agrupa ahora en una carpeta plegable por tipo probable.
+
+| Teoría | Código | Dónde | Qué hace |
+|---|---|---|---|
+| Treeview jerárquico: filas padre (carpetas) e hijas (dispositivos) | `_make_tree(..., tree_column=...)`, `show="tree headings"` | `gui.py:298-303`, `show_results()` `:489-510` | Una carpeta por tipo con su número de equipos; la columna "Tipo probable" pasa a ser la carpeta |
+| Lo importante primero; lo desconocido, al final y cerrado | `_group_key()`, `UNKNOWN_GROUP` | `gui.py:122-129` | Orden: peor riesgo, luego tamaño; "Sin identificar" siempre la última y cerrada |
+| El filtro tiene que encontrar también lo que está en carpetas cerradas | `_apply_filter()` | `gui.py:627-650` | Abre las carpetas con coincidencias, quita las vacías y muestra "3 de 37"; al borrar el filtro vuelve al estado inicial |
+| Ordenar sin mezclar tipos | `_sort_tree()` | `gui.py:602-615` | Ordena dentro de cada carpeta; las carpetas no se mueven |
+| Abrir y cerrar todo | `_open_groups()`, `device_rows()` | `gui.py:617-624` | Botones "Expandir todo" y "Contraer todo"; `device_rows()` lista los dispositivos visibles (lo usan los tests) |
+
+Revisado en pantalla (captura de la ventana con la red de la universidad): por primera vez se
+comprobaron a ojo las casillas de CVE y de guardar captura y la columna Riesgo. La columna CVE no
+cabía y se estrecharon dos columnas.
 
 ## Hito 6 — Primera prueba real frente a Wireshark (2026-11-19)
 
@@ -669,7 +686,7 @@ sabemos del dispositivo.
 | CVE separado de las alertas | `build_cve_list()`, `print_cves()` | `report.py:116-127`, `:344-364` | Sección "Vulnerabilidades conocidas", con certeza (`certainty_label()`: "fabricante (suposición)"), KEV y cuántos se descartaron por versión |
 | Solo un CVE tan seguro y urgente como un Telnet abierto se convierte en alerta | bucle `for c in dev.cves` | `report.py:107-112` | Alerta ALTA si está en **KEV** y la certeza es **modelo+firmware**; sin puerto (`-`) |
 | JSON/CSV | `Device.cves`, `_cve_cell()` | `device.py:47`, `report.py:394-395` | `cves` por dispositivo; en el CSV `CVE-… (CVSS, certeza, KEV)` |
-| GUI | pestaña CVE, casilla | `gui.py:218-221`, `:269-276`, `:490-497` | Casilla "Buscar CVE conocidos"; pestaña aparte con las filas KEV en rojo; columna CVE en la tabla |
+| GUI | pestaña CVE, casilla | `gui.py:229-232`, `:283-290`, `:517-524` | Casilla "Buscar CVE conocidos"; pestaña aparte con las filas KEV en rojo; columna CVE en la tabla |
 | CLI | `--cve`, `--cve-cache` | `net_device_scanner.py:68-71`, `:136-137` | Se busca después de clasificar |
 
 ### Ejemplo con datos reales (NVD, 2026-11-16)

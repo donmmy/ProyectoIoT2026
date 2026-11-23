@@ -52,7 +52,7 @@ def test_window_shows_results(pcap):
         devices, summary = gui.run_analysis(gui.build_argv("pcap", pcap=pcap))
         app._finish(devices, summary)
 
-        assert len(app.tree.get_children()) == len(devices)
+        assert len(app.device_rows()) == len(devices)
         assert len(app.alerts.get_children()) == len(summary["alerts"])
         assert str(app.json_btn["state"]) == "normal"
         assert str(app.stop_btn["state"]) == "disabled"   # solo activo durante la escucha
@@ -61,9 +61,10 @@ def test_window_shows_results(pcap):
 
         # Filtro de la tabla (propuesta de Qwen)
         app.filter_text.set("hikvision")
-        assert app.tree.get_children() == (lab.CAM,)
+        assert app.device_rows() == [lab.CAM]
+        assert app.tree.get_children("") == ("grupo:Cámara IP / NVR",)   # carpetas vacías fuera
         app.filter_text.set("")
-        assert len(app.tree.get_children()) == len(devices)
+        assert len(app.device_rows()) == len(devices)
 
         # Exportar anonimizado
         app.anonymize.set(True)
@@ -83,5 +84,53 @@ def test_window_shows_results(pcap):
         app._on_mode_change()
         assert str(app.pcap["state"]) == "normal"
         assert str(app.network["state"]) == "disabled"
+    finally:
+        root.destroy()
+
+
+def test_device_table_grouped_by_type(pcap):
+    try:
+        root = gui.tk.Tk()
+    except gui.tk.TclError:
+        pytest.skip("sin pantalla disponible")
+    root.withdraw()
+    try:
+        from iot_scanner import report
+        from iot_scanner.device import Device
+        app = gui.ScannerApp(root)
+        devices, _ = gui.run_analysis(gui.build_argv("pcap", pcap=pcap))
+        devices["02:00:00:00:00:aa"] = Device(mac="02:00:00:00:00:aa", ip="192.168.1.200")   # sin etiqueta
+        devices["02:00:00:00:00:bb"] = Device(mac="02:00:00:00:00:bb", ip="192.168.1.201")
+        app._finish(devices, report.build_summary(devices))
+
+        groups = app.tree.get_children("")
+        unknown = "grupo:" + gui.UNKNOWN_GROUP
+        assert groups[-1] == unknown                                  # Sin identificar, al final
+        assert not app.tree.item(unknown, "open")                     # y cerrada
+        assert all(app.tree.item(g, "open") for g in groups[:-1])     # las demás, abiertas
+        assert app.tree.item(unknown, "text") == f"{gui.UNKNOWN_GROUP}  (2)"
+        assert groups[0] == "grupo:Cámara IP / NVR"                   # riesgo ALTO (Telnet): primera
+        assert sorted(app.tree.get_children(unknown)) == ["02:00:00:00:00:aa", "02:00:00:00:00:bb"]
+
+        # Filtrar busca también dentro de las carpetas cerradas y las abre
+        app.filter_text.set("192.168.1.201")
+        assert app.device_rows() == ["02:00:00:00:00:bb"]
+        assert app.tree.item(unknown, "open") and "(1 de 2)" in app.tree.item(unknown, "text")
+        app.filter_text.set("")
+        assert not app.tree.item(unknown, "open")                     # vuelve a cerrarse
+
+        # Ordenar mueve las filas dentro de su carpeta, no entre carpetas
+        app._sort_tree(app.tree, "ip", True)
+        assert app.tree.get_children("") == groups
+        assert app.tree.get_children(unknown) == ("02:00:00:00:00:bb", "02:00:00:00:00:aa")
+
+        # Seleccionar una carpeta muestra su resumen; expandir y contraer todo
+        app.tree.selection_set(unknown)
+        app._on_select()
+        assert "2 dispositivos" in app.detail.get("1.0", "end")
+        app._open_groups(True)
+        assert all(app.tree.item(g, "open") for g in groups)
+        app._open_groups(False)
+        assert not any(app.tree.item(g, "open") for g in groups)
     finally:
         root.destroy()

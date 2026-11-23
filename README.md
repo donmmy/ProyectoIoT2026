@@ -64,8 +64,10 @@ casillas opcionales: **Buscar CVE conocidos** (necesita internet) y **Guardar la
 .pcap** (pide dónde guardarla; solo en los modos con escucha). Encima de la tabla, **Filtrar**
 busca por IP, MAC, fabricante, hostname o tipo. Pestañas:
 
-- **Dispositivos**: tabla ordenable con tipo, confianza y **riesgo** (ALTO/MEDIO/BAJO); al
-  seleccionar uno se ven sus etiquetas candidatas con las evidencias y puntos, protocolos,
+- **Dispositivos**: tabla agrupada en **carpetas por tipo probable** (con su número de equipos;
+  "Sin identificar" va al final y cerrada, y los botones *Expandir todo* / *Contraer todo* abren y
+  cierran todas), ordenable dentro de cada carpeta, con confianza y **riesgo** (ALTO/MEDIO/BAJO). El
+  filtro busca también en las carpetas cerradas y las abre. Al seleccionar un dispositivo se ven sus etiquetas candidatas con las evidencias y puntos, protocolos,
   puertos, DNS, SNI, NTP, IPv6, WS-Discovery, modelo, firmware, TXT de mDNS, tipos UPnP,
   librerías con versión, huellas DHCP y JA3, banners y sus CVE.
 - **Alertas**: coloreadas por severidad.
@@ -151,7 +153,7 @@ reutiliza las funciones de la CLI).
 
 ```bash
 cd programa
-python -m pytest -q --cov=iot_scanner --cov-report=term-missing   # 196 tests; cobertura del paquete: 95 %
+python -m pytest -q --cov=iot_scanner --cov-report=term-missing   # 197 tests; cobertura del paquete: 95 %
 python -m flake8 --max-line-length 120 .
 python -m bandit -q -r . -s B101                                   # B101 = assert de pytest
 ```
