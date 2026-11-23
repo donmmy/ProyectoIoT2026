@@ -312,6 +312,29 @@ def print_table(devices):
     print(line)
 
 
+# Qué tipos dependen de cada protocolo (para explicar un resultado pobre)
+NEEDS_PROTOCOL = {
+    "mDNS": "Apple, Chromecast/TV, altavoces, impresoras y la mayoría de móviles",
+    "SSDP": "routers, TV y equipos UPnP",
+}
+
+
+def packet_hints(packets):
+    """Avisos cuando no llega ningún anuncio de un protocolo clave (la causa es la red, no el análisis)."""
+    if not packets or not packets.get("total"):
+        return []
+    by = packets.get("by_protocol", {})
+    return [f"No ha llegado ningún paquete {p}: no se pueden identificar {who}. La red puede estar "
+            "filtrando el multicast (habitual en el Wi-Fi de universidades y empresas) o la escucha "
+            "ha sido corta; prueba a escuchar más tiempo."
+            for p, who in NEEDS_PROTOCOL.items() if by.get(p, 0) == 0]
+
+
+def format_packets(packets):
+    """'mDNS 259 · SSDP 279 · ...' (en el orden de DISCOVERY_PROTOCOLS)."""
+    return " · ".join(f"{p} {n}" for p, n in packets.get("by_protocol", {}).items())
+
+
 def print_summary(summary):
     print(f"\nTotal dispositivos: {summary['device_count']} "
           f"(identificados: {summary['identified_count']})")
@@ -319,6 +342,12 @@ def print_summary(summary):
     if summary["top_protocols"]:
         print("Protocolos más comunes: " +
               ", ".join(f"{p} ({n})" for p, n in summary["top_protocols"]))
+
+    packets = summary.get("packets")
+    if packets:
+        print(f"Paquetes recibidos: {packets['total']} — de descubrimiento: {format_packets(packets)}")
+        for hint in packet_hints(packets):
+            print(f"   [!] {hint}")
 
     if summary["device_types"]:
         print("Tipos de dispositivo:")

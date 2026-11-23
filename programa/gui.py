@@ -144,7 +144,8 @@ def _group_key(label, members, risk_by_mac):
     return (label == UNKNOWN_GROUP, worst, -len(members), label)
 
 
-SUMMARY_META_KEYS = ("mode", "pcap", "iface", "network", "listen_seconds", "cve_search", "saved_pcap")
+SUMMARY_META_KEYS = ("mode", "pcap", "iface", "network", "listen_seconds", "cve_search", "saved_pcap",
+                     "packets")
 
 
 class _QueueLogHandler(logging.Handler):
@@ -559,6 +560,12 @@ class ScannerApp(ttk.Frame):
                  f"Dispositivos: {s['device_count']}  (identificados: {s['identified_count']})",
                  "", "Protocolos más comunes:"]
         lines += [f"   {p:<12} {n}" for p, n in s["top_protocols"]] or ["   (ninguno)"]
+        packets = s.get("packets")
+        if packets:
+            # Diagnóstico: si no llega un protocolo, los tipos que dependen de él no pueden salir
+            lines += ["", f"Paquetes recibidos: {packets['total']}. De descubrimiento (de otros equipos):"]
+            lines += [f"   {p:<12} {n}" for p, n in packets["by_protocol"].items()]
+            lines += [f"   [!] {h}" for h in report.packet_hints(packets)]
         lines += ["", "Tipos de dispositivo:"]
         lines += [f"   {t:<45} {n}" for t, n in s["device_types"]] or ["   (ninguno)"]
         lines += ["", f"Alertas: {len(s['alerts'])}"]

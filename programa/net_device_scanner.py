@@ -110,10 +110,11 @@ def run_live(args, stop_event=None):
 
     listened = 0
     saved = None
+    stats = {}
     if not args.no_sniff and args.time > 0:
         t0 = time.monotonic()
         sniffer.sniff_live(iface, args.time, devices, ignore_macs=[own_mac], stop_event=stop_event,
-                           save_path=args.save_pcap)
+                           save_path=args.save_pcap, stats=stats)
         listened = round(time.monotonic() - t0)  # puede ser menor si se detuvo antes
         saved = args.save_pcap
     elif args.save_pcap:
@@ -122,6 +123,8 @@ def run_live(args, stop_event=None):
     meta = {"iface": str(iface), "network": network, "mode": mode, "listen_seconds": listened}
     if saved:
         meta["saved_pcap"] = saved
+    if stats:
+        meta["packets"] = stats
     return devices, meta
 
 
@@ -130,11 +133,14 @@ def analyze(args, stop_event=None):
     if args.rules:
         heuristics.use_rules(args.rules)
     if args.pcap:
-        devices = sniffer.sniff_pcap(args.pcap)
-        meta = {"mode": "pcap", "pcap": args.pcap}
+        stats = {}
+        devices = sniffer.sniff_pcap(args.pcap, stats=stats)
+        meta = {"mode": "pcap", "pcap": args.pcap, "packets": stats}
     else:
         devices, meta = run_live(args, stop_event)
     heuristics.classify_all(devices)
+    for hint in report.packet_hints(meta.get("packets")):
+        log.warning(hint)
     if getattr(args, "cve", False):
         meta["cve_search"] = vulns.lookup_all(devices, vulns.Client(cache_dir=args.cve_cache))
     return devices, meta

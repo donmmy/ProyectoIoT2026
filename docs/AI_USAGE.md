@@ -28,6 +28,7 @@ depende de IA en tiempo de ejecución.
 | 2026-11-23 | **Qwen** (propuesta) + Claude (Claude Code, revisión e implementación) | Informe visual | Qwen propuso un HTML temporal abierto en el navegador; el autor eligió gráficas de tipos, riesgo/alertas y línea de tiempo, con botón en la GUI y `--html`. Claude cambió: SVG sin librerías ni CDN, escapado de todo texto de red, página sin JavaScript con CSP (anti-XSS), paleta validada y borrado del temporal al cerrar la ventana. 10 tests nuevos. |
 | 2026-11-23 | Claude (Claude Code) | GUI: espacio de la tabla | El autor veía "casi nada" en la carpeta Apple: se comprobó con 4 versiones que la detección no había cambiado (38 Apple) y que el problema era de espacio (7 filas visibles, botones fuera de pantalla). Ventana más alta, tabla de 15 filas y nombre del equipo en la columna de carpeta; 1 test nuevo. |
 | 2026-11-23 | Claude (Claude Code) | GUI: nombre de la fila | Con la captura de la universidad, la primera columna repetía la IP de los equipos sin hostname: ahora muestra el fabricante (o la IP si es desconocido) y la cabecera es "Tipo / equipo"; 1 test nuevo. |
+| 2026-11-23 | Claude (Claude Code) | Diagnóstico: paquetes por protocolo | El autor no veía Apple ni Android y preguntó si había un filtro. Claude comprobó que no: la versión actual detecta 18 Apple en la captura del día 19, todos por mDNS; en la escucha nueva no llegó mDNS. Se añadió el recuento de paquetes de descubrimiento al resumen (consola, GUI, JSON) con aviso si falta mDNS o SSDP; 4 tests nuevos. |
 
 ### Prompt del prototipo inicial (antes del 2026-10-18)
 
@@ -118,7 +119,7 @@ Kiro decía "92 % de cobertura": era el 95 % antes de estos cambios y sigue sié
 
 ## Validación del código generado
 
-- **Pruebas funcionales:** `pytest` con 209 casos sobre tráfico sintético (todos pasan); cobertura del paquete
+- **Pruebas funcionales:** `pytest` con 213 casos sobre tráfico sintético (todos pasan); cobertura del paquete
   `iot_scanner` 94 % y de las reglas 15/15. Se repiten en GitHub Actions en cada push.
   Primera prueba real frente a Wireshark el 2026-11-19 (red compartida, ver `programa_codigos.md`);
   falta la del laboratorio propio con el portátil como punto de acceso (Hito 6).

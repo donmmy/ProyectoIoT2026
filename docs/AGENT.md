@@ -35,7 +35,7 @@ Documento de planteamiento: `Desarrollo de Herramientas de Ciberseguridad.pdf`
 | 5 | Triaje asistido por IA (datos anonimizados y saneados) | ⏳ Pendiente (opcional) |
 | 6 | Pruebas en laboratorio real vs. Wireshark, casos de prueba, memoria, `AI_USAGE.md` | 🔄 En curso: primera prueba en red compartida (2026-11-19) |
 
-Tests: **209 pasan** (`pytest`), con tráfico sintético; no requieren root ni red. Cobertura del
+Tests: **213 pasan** (`pytest`), con tráfico sintético; no requieren root ni red. Cobertura del
 paquete `iot_scanner`: 94 %. CI en GitHub Actions (`.github/workflows/ci.yml`) en cada push.
 
 ## Estructura
@@ -342,3 +342,6 @@ Opciones: `-i`, `-n`, `-t`, `--arp-timeout`, `--arp-interval`, `--sniff-only`, `
   detección no había cambiado: se comprobó con 4 versiones). Tests 207 → 208.
 - **2026-11-23** — GUI: sin hostname, la columna de carpeta muestra el fabricante en vez de repetir
   la IP (`row_name`); cabecera "Tipo / equipo". Tests 208 → 209.
+- **2026-11-23** — Paquetes por protocolo de descubrimiento en el resumen (`summary["packets"]`) y aviso
+  si no llega mDNS o SSDP (`report.packet_hints`). Motivo: escucha en la universidad sin ningún Apple;
+  la captura del 19 da 18 Apple, todos por mDNS. Tests 209 → 213.

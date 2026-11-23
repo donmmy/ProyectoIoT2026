@@ -111,6 +111,9 @@ python net_device_scanner.py --pcap c.pcap --html informe.html           # infor
   casilla *Anonimizar al exportar*.
 - **Registro**: el progreso y los avisos salen por stderr (`[*]`, `[!]`; `[.]` con `-v`) y,
   con `--log`, a un fichero con todo el detalle. La tabla y el resumen salen por stdout.
+- **Paquetes por protocolo** (en el resumen de la consola, la GUI y el JSON): cuántos ARP, DHCP, mDNS,
+  SSDP, WS-Discovery, LLMNR y NetBIOS han llegado de otros equipos. Si no llega ningún mDNS o SSDP,
+  avisa: la red puede estar filtrando el multicast y por eso no salen Apple, Chromecast o altavoces.
 - **`--html`**: informe visual en un solo fichero HTML (gráficas SVG de tipos, riesgo y alertas, y
   línea de tiempo de cada dispositivo, más la tabla de datos). Sin librerías ni internet, sin
   JavaScript (los tooltips son nativos) y con una política CSP que bloquea cualquier script: el
@@ -159,7 +162,7 @@ reutiliza las funciones de la CLI).
 
 ```bash
 cd programa
-python -m pytest -q --cov=iot_scanner --cov-report=term-missing   # 209 tests; cobertura del paquete: 95 %
+python -m pytest -q --cov=iot_scanner --cov-report=term-missing   # 213 tests; cobertura del paquete: 95 %
 python -m flake8 --max-line-length 120 .
 python -m bandit -q -r . -s B101                                   # B101 = assert de pytest
 ```

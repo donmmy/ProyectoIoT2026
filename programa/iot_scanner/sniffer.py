@@ -20,6 +20,7 @@ import ipaddress
 import logging
 import re
 import time
+from collections import Counter
 from urllib.parse import unquote
 
 from scapy.all import ARP, DHCP, DNS, IP, NTP, TCP, UDP, AsyncSniffer, Ether, IPv6, PcapWriter, Raw, rdpcap
@@ -134,6 +135,14 @@ def _parse_dhcp(pkt, dev):
 # nombre (opción 39, Client FQDN, RFC 4704) y su "vendor class" (opción 16, con el número
 # de empresa de IANA delante). Los dispositivos solo IPv6 (Matter/Thread) no usan DHCPv4.
 PORT_DHCP6_CLIENT = 546
+
+# Paquetes de cada protocolo de descubrimiento (diagnóstico: ¿llegan los anuncios?). Si no
+# llega ni un mDNS, no se puede identificar ningún Apple, Chromecast ni altavoz: la causa es la
+# red (multicast filtrado) o una escucha corta, no el análisis.
+DISCOVERY_PROTOCOLS = ("ARP", "DHCP", "DHCPv6", "mDNS", "SSDP", "WS-Discovery", "LLMNR", "NetBIOS")
+DISCOVERY_PORTS = {67: "DHCP", 68: "DHCP", PORT_DHCP6_CLIENT: "DHCPv6", 547: "DHCPv6",
+                   PORT_MDNS: "mDNS", 1900: "SSDP", 3702: "WS-Discovery", 5355: "LLMNR",
+                   137: "NetBIOS", 138: "NetBIOS"}
 
 
 def is_global_ip(ip):
@@ -439,6 +448,7 @@ class PassiveSniffer:
         self.devices = devices if devices is not None else {}
         self.ignore = {m.lower() for m in ignore_macs if m}
         self.total_packets = 0
+        self.by_protocol = Counter()   # paquetes de descubrimiento de otros equipos
         self._arp_ip = set()   # MAC cuya IP salió de un ARP (la fuente fiable)
 
     def _get_device(self, mac, ip=None):
@@ -483,6 +493,7 @@ class PassiveSniffer:
         # fiable de la IP de una MAC: manda sobre lo visto en paquetes IP
         if pkt.haslayer(ARP):
             dev.protocols.add("ARP")
+            self.by_protocol["ARP"] += 1
             psrc = pkt[ARP].psrc
             if psrc and not is_unspecified(psrc) and not self._ip_from_arp(dev):
                 dev.ip = psrc
@@ -520,6 +531,9 @@ class PassiveSniffer:
         elif pkt.haslayer(UDP):
             dev.protocols.add("UDP")
             sport, dport = pkt[UDP].sport, pkt[UDP].dport
+            name = DISCOVERY_PORTS.get(dport) or DISCOVERY_PORTS.get(sport)
+            if name:
+                self.by_protocol[name] += 1
 
         if dport is not None:
             if dport < EPHEMERAL_START:
@@ -545,6 +559,11 @@ class PassiveSniffer:
         if PORT_WSD in (sport, dport) and pkt.haslayer(UDP) and pkt.haslayer(Raw):
             _parse_wsd(pkt, dev)
 
+    def packet_stats(self):
+        """{"total": N, "by_protocol": {...}}, con los protocolos de descubrimiento aunque sean 0."""
+        return {"total": self.total_packets,
+                "by_protocol": {p: self.by_protocol[p] for p in DISCOVERY_PROTOCOLS}}
+
 
 def _stop_capture(capture):
     """Para el AsyncSniffer si ya está capturando. Devuelve False si aún no ha arrancado:
@@ -555,7 +574,8 @@ def _stop_capture(capture):
     return False
 
 
-def sniff_live(iface, seconds, devices=None, ignore_macs=(), stop_event=None, save_path=None):
+def sniff_live(iface, seconds, devices=None, ignore_macs=(), stop_event=None, save_path=None,
+               stats=None):
     """
     Captura en vivo durante `seconds` segundos.
 
@@ -566,6 +586,8 @@ def sniff_live(iface, seconds, devices=None, ignore_macs=(), stop_event=None, sa
     incluidos los del propio equipo, que el análisis descarta): sirve para abrirlo luego en
     Wireshark o repetir el análisis con --pcap. Se escribe paquete a paquete, así que
     Detener o Ctrl+C no pierden lo ya capturado.
+
+    Si se pasa un dict en `stats`, se rellena con los paquetes por protocolo (packet_stats).
     """
     s = PassiveSniffer(devices, ignore_macs)
     log.info("Escuchando tráfico en %s durante %ss...", iface, seconds)
@@ -590,6 +612,8 @@ def sniff_live(iface, seconds, devices=None, ignore_macs=(), stop_event=None, sa
     if save_path:
         log.info("Captura guardada en %s (%d paquetes).", save_path, s.total_packets)
     log.info("%d paquetes procesados.", s.total_packets)
+    if stats is not None:
+        stats.update(s.packet_stats())
     return s.devices
 
 
@@ -617,11 +641,13 @@ def _wait_capture(capture, seconds, stop_event):
         log.info("Captura detenida antes de tiempo; se analiza lo capturado hasta ahora.")
 
 
-def sniff_pcap(path, devices=None, ignore_macs=()):
+def sniff_pcap(path, devices=None, ignore_macs=(), stats=None):
     """Procesa un fichero .pcap (útil para pruebas reproducibles y comparar con Wireshark)."""
     s = PassiveSniffer(devices, ignore_macs)
     log.info("Leyendo captura %s...", path)
     for pkt in rdpcap(path):
         s.handle_packet(pkt)
     log.info("%d paquetes procesados.", s.total_packets)
+    if stats is not None:
+        stats.update(s.packet_stats())
     return s.devices
