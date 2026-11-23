@@ -159,7 +159,7 @@ reutiliza las funciones de la CLI).
 
 ```bash
 cd programa
-python -m pytest -q --cov=iot_scanner --cov-report=term-missing   # 207 tests; cobertura del paquete: 95 %
+python -m pytest -q --cov=iot_scanner --cov-report=term-missing   # 209 tests; cobertura del paquete: 95 %
 python -m flake8 --max-line-length 120 .
 python -m bandit -q -r . -s B101                                   # B101 = assert de pytest
 ```

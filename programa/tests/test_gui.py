@@ -134,3 +134,29 @@ def test_device_table_grouped_by_type(pcap):
         assert not any(app.tree.item(g, "open") for g in groups)
     finally:
         root.destroy()
+
+
+def test_device_rows_show_name_in_folder_column(pcap):
+    try:
+        root = gui.tk.Tk()
+    except gui.tk.TclError:
+        pytest.skip("sin pantalla disponible")
+    root.withdraw()
+    try:
+        app = gui.ScannerApp(root)
+        devices, summary = gui.run_analysis(gui.build_argv("pcap", pcap=pcap))
+        app._finish(devices, summary)
+        cast = devices[lab.CAST]
+        assert app.tree.item(lab.CAST, "text") == cast.hostname          # nombre del equipo, no vacío
+        assert all(app.tree.item(m, "text") for m in app.device_rows())  # ninguna fila sin nombre
+        assert int(app.tree["height"]) >= 15                              # sitio para la tabla
+    finally:
+        root.destroy()
+
+
+def test_row_name_prefers_hostname_then_vendor():
+    from iot_scanner.device import Device
+    assert gui.row_name(Device(mac="a", hostname="tv", vendor="LG"), "10.0.0.2") == "tv"
+    assert gui.row_name(Device(mac="b", vendor="Intel Corporate"), "10.0.0.3") == "Intel Corporate"
+    assert gui.row_name(Device(mac="c"), "10.0.0.4") == "10.0.0.4"                 # desconocido
+    assert gui.row_name(Device(mac="d", vendor="MAC aleatoria"), "fe80::1") == "fe80::1"

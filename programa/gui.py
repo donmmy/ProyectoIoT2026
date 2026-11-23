@@ -123,6 +123,19 @@ def _hhmmss(iso):
 
 
 UNKNOWN_GROUP = "Sin identificar"
+UNKNOWN_VENDORS = ("desconocido", "MAC aleatoria")
+
+
+def row_name(dev, ip):
+    """Texto de la fila en la columna de la carpeta: hostname; si no, fabricante; si tampoco, la IP.
+
+    Sin hostname, repetir la IP (que ya tiene su columna) no aporta: el fabricante identifica mejor.
+    """
+    if dev.hostname:
+        return dev.hostname
+    if dev.vendor and dev.vendor not in UNKNOWN_VENDORS:
+        return dev.vendor
+    return ip
 
 
 def _group_key(label, members, risk_by_mac):
@@ -176,7 +189,9 @@ class ScannerApp(ttk.Frame):
         setup_logging(extra_handler=_QueueLogHandler(self.queue))
 
         master.title("Escáner de dispositivos IoT")
-        master.geometry("1150x720")
+        # Lo más alto que quepa (la tabla necesita sitio): hasta 900 px, sin pasarse de la pantalla
+        height = max(560, min(900, master.winfo_screenheight() - 100))
+        master.geometry(f"1150x{height}")
         master.minsize(900, 560)
         self.pack(fill="both", expand=True)
 
@@ -268,12 +283,12 @@ class ScannerApp(ttk.Frame):
         ttk.Button(bar, text="Contraer todo", command=lambda: self._open_groups(False)).pack(side="right")
         ttk.Button(bar, text="Expandir todo", command=lambda: self._open_groups(True)).pack(side="right", padx=4)
         # Una "carpeta" por tipo probable; "Sin identificar" empieza cerrada y va al final
-        self.tree = self._make_tree(table_frame, cols, heads, widths, tree_column="Tipo probable")
+        self.tree = self._make_tree(table_frame, cols, heads, widths, tree_column="Tipo / equipo")
         self.tree.tag_configure("grupo", font=("TkDefaultFont", 9, "bold"))
         self.tree.bind("<<TreeviewSelect>>", self._on_select)
-        pane.add(table_frame, weight=3)
+        pane.add(table_frame, weight=5)
 
-        self.detail = tk.Text(pane, height=10, wrap="word", font=("Consolas", 9), state="disabled")
+        self.detail = tk.Text(pane, height=7, wrap="word", font=("Consolas", 9), state="disabled")
         pane.add(self.detail, weight=2)
 
         # Alertas
@@ -301,7 +316,7 @@ class ScannerApp(ttk.Frame):
 
     def _make_tree(self, parent, cols, heads, widths, tree_column=None):
         tree = ttk.Treeview(parent, columns=cols, show="tree headings" if tree_column else "headings",
-                            selectmode="browse")
+                            selectmode="browse", height=15 if tree_column else 10)
         if tree_column:
             tree.heading("#0", text=tree_column)
             tree.column("#0", width=210, anchor="w")
@@ -509,7 +524,8 @@ class ScannerApp(ttk.Frame):
                 best = d.labels[0] if d.labels else {}
                 # Dispositivos solo IPv6 (Matter/Thread): se muestra su primera IPv6
                 ip = d.ip or (sorted(d.ipv6)[0] if d.ipv6 else "-")
-                self.tree.insert(gid, "end", iid=d.mac, values=(
+                # En la columna de la carpeta, el nombre del equipo (si no, parece una fila vacía)
+                self.tree.insert(gid, "end", iid=d.mac, text=row_name(d, ip), values=(
                     ip, d.mac, d.vendor, d.hostname or "-", best.get("confidence", "-"),
                     risk_by_mac.get(d.mac, "-"), d.packet_count, alerts_by_mac.get(d.mac, 0) or "",
                     len(d.cves) or ""))
