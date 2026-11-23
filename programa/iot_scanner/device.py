@@ -1,9 +1,22 @@
 """Modelo de datos común: un dispositivo observado en la red."""
 
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
 # Límite de elementos por conjunto para que un dispositivo ruidoso no infle la memoria
 MAX_ITEMS = 64
+
+
+def iso_time(epoch):
+    """Hora local legible con zona ("2026-11-19T18:30:04+01:00"), o None."""
+    if epoch is None:
+        return None
+    moment = datetime.fromtimestamp(epoch, tz=timezone.utc)
+    try:
+        moment = moment.astimezone()     # hora local
+    except (OSError, OverflowError, ValueError):
+        pass                             # Windows no convierte fechas muy antiguas: se deja en UTC
+    return moment.isoformat(timespec="seconds")
 
 
 @dataclass
@@ -33,6 +46,8 @@ class Device:
     ja3: set = field(default_factory=set)          # huella JA3 (MD5) de sus ClientHello TLS
     cves: list = field(default_factory=list)       # rellenado por vulns (--cve)
     packet_count: int = 0
+    first_seen: float | None = None                # hora (epoch) del primer paquete visto
+    last_seen: float | None = None                 # hora (epoch) del último paquete visto
     labels: list = field(default_factory=list)     # rellenado por heuristics
 
     def add(self, attr, value):
@@ -40,6 +55,16 @@ class Device:
         s = getattr(self, attr)
         if value is not None and value != "" and (value in s or len(s) < MAX_ITEMS):
             s.add(value)
+
+    def seen(self, when):
+        """Anota la hora de un paquete (la de la captura, no la del análisis)."""
+        if when is None:
+            return
+        when = float(when)
+        if self.first_seen is None or when < self.first_seen:
+            self.first_seen = when
+        if self.last_seen is None or when > self.last_seen:
+            self.last_seen = when
 
     def to_dict(self):
         return {
@@ -49,6 +74,8 @@ class Device:
             "hostname": self.hostname,
             "source": self.source,
             "packet_count": self.packet_count,
+            "first_seen": iso_time(self.first_seen),
+            "last_seen": iso_time(self.last_seen),
             "protocols": sorted(self.protocols),
             "ports_dst": sorted(self.ports_dst),
             "ports_src": sorted(self.ports_src),

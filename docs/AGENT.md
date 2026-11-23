@@ -35,7 +35,7 @@ Documento de planteamiento: `Desarrollo de Herramientas de Ciberseguridad.pdf`
 | 5 | Triaje asistido por IA (datos anonimizados y saneados) | ⏳ Pendiente (opcional) |
 | 6 | Pruebas en laboratorio real vs. Wireshark, casos de prueba, memoria, `AI_USAGE.md` | 🔄 En curso: primera prueba en red compartida (2026-11-19) |
 
-Tests: **188 pasan** (`pytest`), con tráfico sintético; no requieren root ni red. Cobertura del
+Tests: **196 pasan** (`pytest`), con tráfico sintético; no requieren root ni red. Cobertura del
 paquete `iot_scanner`: 94 %. CI en GitHub Actions (`.github/workflows/ci.yml`) en cada push.
 
 ## Estructura
@@ -63,6 +63,7 @@ programa/               todo el código (ejecutar desde aquí)
     logsetup.py         logging común CLI/GUI: consola [*]/[!] y --log fichero
     report.py           Hito 4: build_alerts, build_cve_list, build_summary, print_*, export_json,
                         export_csv, anonymize (seudónimos HMAC para --anonymize)
+    evaluate.py         Hito 6: plantilla de verdad y métricas (python -m iot_scanner.evaluate)
     psl.py              registrable_domain (eTLD+1) con public_suffix_list.dat (MPL-2.0)
     vulns.py            --cve: Client (caché + ritmo NVD), find_products (modelo -> CPE),
                         product_cves, assess (certeza), version_in_range, load_kev, lookup_all
@@ -260,6 +261,8 @@ Opciones: `-i`, `-n`, `-t`, `--arp-timeout`, `--arp-interval`, `--sniff-only`, `
 - [x] Hito 6, primera prueba (2026-11-19, red compartida 10.1.193.0/24): coinciden 156/156
   dispositivos y 23/23 TXT; corregidos la IP pública del router (manda el ARP, privadas antes que
   públicas) y los falsos positivos UPnP por `M-SEARCH` (fuera `client_ports: [1900]`).
+- [x] Herramientas del Hito 6 (2026-11-23): `first_seen`/`last_seen` y `iot_scanner.evaluate`
+  (plantilla de verdad y métricas por regla y por confianza).
 - [ ] Hito 6: prueba real con los 3 dispositivos IoT del laboratorio y comparación con Wireshark.
   Método: capturar una vez (`--save-pcap` o Wireshark) y analizar ese mismo fichero con `--pcap`;
   preferible con el portátil como punto de acceso para ver el unicast.
@@ -327,3 +330,5 @@ Opciones: `-i`, `-n`, `-t`, `--arp-timeout`, `--arp-interval`, `--sniff-only`, `
   paquete (también lo del propio equipo); preparación del Hito 6. Tests 159 → 169. Asistido por Claude.
 - **2026-11-19** — Hito 6, primera prueba real frente a Wireshark en una red compartida: dos
   fallos corregidos (IP del router, regla UPnP). Tests 169 → 188. Asistido por Claude.
+- **2026-11-23** — Hito 6: horas de primer/último paquete por dispositivo y script de evaluación
+  (`iot_scanner/evaluate.py`). Tests 188 → 196. Asistido por Claude.

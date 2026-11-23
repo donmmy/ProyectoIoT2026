@@ -114,6 +114,11 @@ def run_analysis(argv, stop_event=None):
     return devices, report.build_summary(devices, meta)
 
 
+def _hhmmss(iso):
+    """'2026-11-19T18:30:04+01:00' -> '18:30:04' (para el detalle de la GUI)."""
+    return iso[11:19] if iso else "-"
+
+
 SUMMARY_META_KEYS = ("mode", "pcap", "iface", "network", "listen_seconds", "cve_search", "saved_pcap")
 
 
@@ -531,7 +536,8 @@ class ScannerApp(ttk.Frame):
             return
         d = dev.to_dict()
         lines = [f"{d['ip'] or '-'}   {d['mac']}   {d['vendor']}   hostname: {d['hostname'] or '-'}",
-                 f"origen: {d['source']}   paquetes: {d['packet_count']}", ""]
+                 f"origen: {d['source']}   paquetes: {d['packet_count']}   "
+                 f"visto: {_hhmmss(d['first_seen'])} → {_hhmmss(d['last_seen'])}", ""]
         if dev.labels:
             lines.append("Etiquetas candidatas:")
             for lab in dev.labels:

@@ -19,6 +19,7 @@ import secrets
 from collections import Counter
 from datetime import datetime, timezone
 
+from .device import iso_time
 from .psl import registrable_domain
 
 log = logging.getLogger(__name__)
@@ -377,7 +378,7 @@ def export_json(devices, summary, path):
     log.info("JSON guardado en %s", path)
 
 
-CSV_FIELDS = ["ip", "mac", "vendor", "hostname", "source", "packet_count",
+CSV_FIELDS = ["ip", "mac", "vendor", "hostname", "source", "packet_count", "first_seen", "last_seen",
               "tipo_probable", "confianza", "riesgo", "evidencias", "protocols",
               "ports_src", "ports_dst", "mdns_services", "banners",
               "ipv6", "tls_sni", "ntp_servers", "wsd_types", "models", "firmware", "mdns_txt",
@@ -405,6 +406,8 @@ def export_csv(devices, path):
                 "ip": d.ip or "", "mac": d.mac, "vendor": d.vendor,
                 "hostname": d.hostname or "", "source": d.source,
                 "packet_count": d.packet_count,
+                "first_seen": iso_time(d.first_seen) or "",
+                "last_seen": iso_time(d.last_seen) or "",
                 "tipo_probable": best.get("label", ""),
                 "confianza": best.get("confidence", ""),
                 "riesgo": risk.get(d.mac, ""),

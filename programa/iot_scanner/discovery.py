@@ -128,7 +128,8 @@ def arp_scan(network, iface, timeout=3, retry=1, inter=DEFAULT_ARP_INTERVAL):
     devices = {}
     for _, resp in answered:
         mac = resp[ARP].hwsrc.lower()
-        devices[mac] = Device(mac=mac, ip=resp[ARP].psrc,
+        devices[mac] = Device(mac=mac, ip=resp[ARP].psrc, first_seen=float(resp.time),
+                              last_seen=float(resp.time),
                               vendor=vendor_from_mac(mac), source="arp")
     log.info("%d dispositivos respondieron al ARP scan.", len(devices))
     return devices

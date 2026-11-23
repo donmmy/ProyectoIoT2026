@@ -26,8 +26,8 @@ el OUI de la MAC da el fabricante.
 | Trampa de Scapy | `name.lower() == mac.lower()` | `discovery.py:101` | Si Scapy no la conoce devuelve la propia MAC → "desconocido" |
 | ARP en broadcast | `Ether(dst="ff:ff:ff:ff:ff:ff") / ARP(pdst=network)` | `discovery.py:125` | Una pregunta "¿quién tiene X?" por cada IP de la red |
 | Envío/recepción en capa 2 | `srp(pkt, timeout, iface, retry, inter)` | `discovery.py:126` | Envía tramas crudas y empareja pregunta ↔ respuesta |
-| La respuesta trae IP + MAC | `resp[ARP].hwsrc`, `resp[ARP].psrc` | `discovery.py:130-131` | No hace falta un segundo paso de búsqueda |
-| La MAC identifica al dispositivo (la IP cambia por DHCP) | `devices[mac] = Device(...)` | `discovery.py:131` | Diccionario con la MAC como clave |
+| La respuesta trae IP + MAC | `resp[ARP].hwsrc`, `resp[ARP].psrc` | `discovery.py:130-132` | No hace falta un segundo paso de búsqueda |
+| La MAC identifica al dispositivo (la IP cambia por DHCP) | `devices[mac] = Device(...)` | `discovery.py:131-133` | Diccionario con la MAC como clave |
 | Aislamiento de clientes (AP isolation) | `if not devices: mode = "fallback-sniff-only"` | `net_device_scanner.py:100-107` | Si nadie responde al ARP, pasa a escucha pasiva (mín. 30 s) |
 
 **Puntos débiles detectados:** recorte a /24 silencioso; `_get_manuf` es API privada
@@ -46,23 +46,23 @@ hostname, servicios y banners.
 
 | Teoría | Código | Dónde | Qué hace |
 |---|---|---|---|
-| Captura pasiva (no se envía nada) | `AsyncSniffer(iface, prn=..., store=False)` | `sniffer.py:556-591` | Llama a `handle_packet` por cada paquete en un hilo aparte; `store=False` no guarda los paquetes en memoria (ver "Escucha parable") |
-| Análisis offline reproducible | `rdpcap(path)` | `sniffer.py:622` | Mismo procesado sobre un `.pcap` (comparable con Wireshark) |
+| Captura pasiva (no se envía nada) | `AsyncSniffer(iface, prn=..., store=False)` | `sniffer.py:558-593` | Llama a `handle_packet` por cada paquete en un hilo aparte; `store=False` no guarda los paquetes en memoria (ver "Escucha parable") |
+| Análisis offline reproducible | `rdpcap(path)` | `sniffer.py:624` | Mismo procesado sobre un `.pcap` (comparable con Wireshark) |
 | La MAC de origen identifica al emisor | `pkt[Ether].src` | `sniffer.py:473` | Clave para agrupar |
 | `0.0.0.0` / `::` = "sin dirección" (DHCP sin IP, ruta sin gateway) | `is_unspecified(ip)` con `ipaddress` | `discovery.py:26-31` | Sustituye las comparaciones con el literal `"0.0.0.0"` (avisos B104 de bandit) |
 | Bit I/G (0x01): multicast/broadcast no son emisores reales | `_is_unicast(mac)` | `sniffer.py:79-80`, `:474` | Descarta orígenes multicast; también se ignora la MAC propia |
 | Un dispositivo nuevo visto solo en pasivo | `_get_device(...)`, `source="pasivo"` | `sniffer.py:444-450` | Lo crea con fabricante por OUI (reutiliza el Hito 1) |
-| ARP gratuito / respuestas ARP de otros | `pkt[ARP].psrc` | `sniffer.py:482-486` | Saca la IP aunque haya aislamiento de clientes |
-| IP de origen (capa 3) | `pkt[IP].src` | `sniffer.py:489-493` | Rellena la IP si aún no se tiene (ignora `0.0.0.0` de DHCP) |
+| ARP gratuito / respuestas ARP de otros | `pkt[ARP].psrc` | `sniffer.py:484-488` | Saca la IP aunque haya aislamiento de clientes |
+| IP de origen (capa 3) | `pkt[IP].src` | `sniffer.py:491-495` | Rellena la IP si aún no se tiene (ignora `0.0.0.0` de DHCP) |
 
 ### Puertos: cliente vs. servidor (capa 4)
 
 | Teoría | Código | Dónde | Qué hace |
 |---|---|---|---|
-| Handshake TCP: SYN → SYN+ACK → ACK; quien manda SYN+ACK es el servidor | `pkt[TCP].flags & 0x12 == 0x12` | `sniffer.py:507-508` | SYN (0x02) + ACK (0x10) → el puerto origen es un servicio que ofrece (`ports_src`) |
-| Puerto destino = servicio al que se conecta (cliente) | `dev.add("ports_dst", dport)` | `sniffer.py:523-524` | Ej.: 1883 = se conecta a un broker MQTT |
-| Puertos efímeros (IANA ≥ 49152) son del cliente, ruido | `dport < EPHEMERAL_START` | `sniffer.py:39`, `:523` | No guarda puertos efímeros |
-| UDP no tiene handshake: puerto origen bajo ≈ servicio propio | `sport < 1024 and sport not in UDP_CLIENT_LOW_PORTS` | `sniffer.py:44`, `:526-528` | DHCP (67/68) y NTP (123) se excluyen porque el cliente también los usa como origen |
+| Handshake TCP: SYN → SYN+ACK → ACK; quien manda SYN+ACK es el servidor | `pkt[TCP].flags & 0x12 == 0x12` | `sniffer.py:509-510` | SYN (0x02) + ACK (0x10) → el puerto origen es un servicio que ofrece (`ports_src`) |
+| Puerto destino = servicio al que se conecta (cliente) | `dev.add("ports_dst", dport)` | `sniffer.py:525-526` | Ej.: 1883 = se conecta a un broker MQTT |
+| Puertos efímeros (IANA ≥ 49152) son del cliente, ruido | `dport < EPHEMERAL_START` | `sniffer.py:39`, `:525` | No guarda puertos efímeros |
+| UDP no tiene handshake: puerto origen bajo ≈ servicio propio | `sport < 1024 and sport not in UDP_CLIENT_LOW_PORTS` | `sniffer.py:44`, `:528-530` | DHCP (67/68) y NTP (123) se excluyen porque el cliente también los usa como origen |
 | Servicios UDP altos que delatan a un servidor | `UDP_SERVER_PORTS = {1900, 5683, 5684, 5540}` | `sniffer.py:41` | SSDP/UPnP, CoAP (5683) / CoAP sobre DTLS (5684) y Matter (5540) |
 
 ### Capa 7: lo que el dispositivo cuenta de sí mismo
@@ -71,7 +71,7 @@ hostname, servicios y banners.
 |---|---|---|---|
 | DHCP opción 12 = hostname que pide el cliente | `opt[0] == "hostname"` | `sniffer.py:123-124` | Fuente preferida de hostname |
 | DHCP opción 60 = vendor class (cliente DHCP / SO) | `opt[0] == "vendor_class_id"` | `sniffer.py:125-130` | Banner `DHCP:...` (ej. `udhcp`, `android-dhcp`, `MSFT 5.0`) |
-| mDNS = DNS multicast en `224.0.0.251:5353`, nombres `.local` | `PORT_MDNS in (sport, dport)` | `sniffer.py:33`, `:537-538` | Separa mDNS del DNS normal por el puerto |
+| mDNS = DNS multicast en `224.0.0.251:5353`, nombres `.local` | `PORT_MDNS in (sport, dport)` | `sniffer.py:33`, `:539-540` | Separa mDNS del DNS normal por el puerto |
 | DNS-SD: servicios `_servicio._tcp.local` | `re.search(r"(_[\w\-]+\._(?:tcp\|udp))\.local$", name)` | `sniffer.py:205-207` | Ej.: `_googlecast._tcp` = Chromecast, `_hap._tcp` = HomeKit |
 | Registro A (1) / AAAA (28) en respuesta mDNS = "mi nombre es X.local" | `dns.qr == 1 and rr.type in (1, 28)` | `sniffer.py:209-210` | Hostname por mDNS (solo si DHCP no dio uno) |
 | Secciones DNS (qd, an, ar) son listas en Scapy ≥ 2.5 | `_dns_records(section)` | `sniffer.py:87-97` | Recorre los registros en ambos formatos (lista y encadenado) |
@@ -85,7 +85,7 @@ hostname, servicios y banners.
 | Inyección vía campos de red (riesgo del PDF) | `_SAFE_CHARS = re.compile(r"[^A-Za-z0-9 ._\-:/()+@,=]")` | `sniffer.py:66` | Lista blanca: todo lo demás se borra (secuencias ANSI, `<`, `;`, comillas, saltos de línea) |
 | Limitar longitud | `value[:max_len]` | `sniffer.py:76` | 64 caracteres por defecto (128 nombres DNS, 96 banners SSDP) |
 | Bytes con codificación inválida | `decode("utf-8", errors="ignore")` | `sniffer.py:74` | No revienta con bytes basura |
-| Un dispositivo ruidoso no infla la memoria | `MAX_ITEMS = 64` | `device.py:6`, `:38-42` | Máximo 64 elementos por conjunto |
+| Un dispositivo ruidoso no infla la memoria | `MAX_ITEMS = 64` | `device.py:7`, `:53-57` | Máximo 64 elementos por conjunto |
 
 **Puntos débiles detectados:**
 - En una red con switch o WiFi solo se ve el tráfico propio + broadcast/multicast; el
@@ -109,9 +109,9 @@ dispositivo no use IPv4. Añadidas el 2026-10-21 (código asistido por IA).
 
 | Teoría | Código | Dónde | Qué hace |
 |---|---|---|---|
-| NTP = UDP 123; casi todo IoT sincroniza la hora y el servidor elegido delata al fabricante | `PORT_NTP in (sport, dport) and pkt.haslayer(NTP)` | `sniffer.py:530-531` | Scapy disecciona el NTP; se marca el protocolo |
+| NTP = UDP 123; casi todo IoT sincroniza la hora y el servidor elegido delata al fabricante | `PORT_NTP in (sport, dport) and pkt.haslayer(NTP)` | `sniffer.py:532-533` | Scapy disecciona el NTP; se marca el protocolo |
 | Campo `mode` del NTP: 3 = cliente, 4 = respuesta de servidor, 5 = broadcast | `_parse_ntp(pkt, dev, ip_dst)` | `sniffer.py:319-326` | Cliente → guarda la IP del servidor en `ntp_servers`; servidor → `ports_src` 123 |
-| ntpd usa el 123 también como puerto origen del cliente | `UDP_CLIENT_LOW_PORTS = {67, 68, 123}` | `sniffer.py:44`, `:527` | Evita marcar como "servidor NTP" a un cliente (falso positivo que tenía el Hito 2) |
+| ntpd usa el 123 también como puerto origen del cliente | `UDP_CLIENT_LOW_PORTS = {67, 68, 123}` | `sniffer.py:44`, `:529` | Evita marcar como "servidor NTP" a un cliente (falso positivo que tenía el Hito 2) |
 
 ### TLS: el nombre del servidor viaja en claro (SNI)
 
@@ -121,14 +121,14 @@ dispositivo no use IPv4. Añadidas el 2026-10-21 (código asistido por IA).
 | Registro TLS `0x16` (handshake), versión `0x03xx`, mensaje `0x01` (ClientHello) | `data[0] != 0x16 or data[1] != 0x03 or data[5] != 0x01` | `sniffer.py:382` | Descarta todo lo que no es un ClientHello |
 | Estructura: versión, random (32), session id, cipher suites, compresión, extensiones | `pos += ...` | `sniffer.py:384-390` | Salta los campos de longitud variable leyendo su longitud |
 | Extensión `0x0000` = server_name; tipo 0 = host_name | `ext_type == 0x0000` | `sniffer.py:401-405` | Devuelve el nombre; si está cortado, `None` |
-| Entrada no confiable | `sanitize_text(hello["sni"], 128)` | `sniffer.py:513-515` | El SNI se sanea igual que hostname y banners |
+| Entrada no confiable | `sanitize_text(hello["sni"], 128)` | `sniffer.py:515-517` | El SNI se sanea igual que hostname y banners |
 | Un dominio es un dominio, venga de DNS o de TLS | `seen = [("consulta", d) ...] + [("TLS a", d) ...]` | `heuristics.py:209-216` | El SNI alimenta la misma regex `domains` de las reglas; cuenta como una sola evidencia |
 
 ### Matter / Thread: IPv6 y mDNS
 
 | Teoría | Código | Dónde | Qué hace |
 |---|---|---|---|
-| Matter va sobre IPv6 (link-local `fe80::`) y se anuncia por mDNS en `ff02::fb` | `elif pkt.haslayer(IPv6)` | `sniffer.py:494-498` | Guarda las direcciones IPv6 en `ipv6` (antes se perdían) |
+| Matter va sobre IPv6 (link-local `fe80::`) y se anuncia por mDNS en `ff02::fb` | `elif pkt.haslayer(IPv6)` | `sniffer.py:496-500` | Guarda las direcciones IPv6 en `ipv6` (antes se perdían) |
 | Matter operativo = UDP 5540 | `PORT_MATTER = 5540` en `UDP_SERVER_PORTS` | `sniffer.py:37`, `:41` | Puerto servido |
 | DNS-SD de Matter: `_matter._tcp` (ya emparejado), `_matterc._udp` (por emparejar), `_matterd._udp` (controlador) | regla `Dispositivo Matter` | `rules.json:57-62` | La regex de servicios mDNS del Hito 2 ya los captura sin cambios |
 | Thread no es IP en tu WiFi: solo se ve su border router (`_meshcop._udp`, `_trel._udp`) | regla `Border router Thread / controlador Matter` | `rules.json:63-67` | Identifica el puente, no los nodos Thread |
@@ -137,13 +137,13 @@ dispositivo no use IPv4. Añadidas el 2026-10-21 (código asistido por IA).
 
 | Teoría | Código | Dónde | Qué hace |
 |---|---|---|---|
-| WS-Discovery = SOAP/XML por UDP 3702 a `239.255.255.250` / `ff02::c` (multicast: llega sin port mirroring) | `PORT_WSD in (sport, dport)` | `sniffer.py:38`, `:543-544` | Activa el extractor |
+| WS-Discovery = SOAP/XML por UDP 3702 a `239.255.255.250` / `ff02::c` (multicast: llega sin port mirroring) | `PORT_WSD in (sport, dport)` | `sniffer.py:38`, `:545-546` | Activa el extractor |
 | Quién envía cada mensaje: `Hello`/`Bye`/`ProbeMatches` el dispositivo descubierto; `Probe`/`Resolve` quien busca (NVR, app, Windows) | `WSD_TARGET_ACTIONS`; `action not in ...` | `sniffer.py:48`, `:341-343` | Solo el dispositivo descubierto gana tipos y `ports_src` 3702; un `Probe` no lo convierte en cámara |
 | `Types`: qué es (`dn:NetworkVideoTransmitter` = cámara ONVIF, `PrintDeviceType`, `pub:Computer`) | `_WSD_TYPES`; `dev.add("wsd_types", ...)` | `sniffer.py:53`, `:344-346` | Se guarda el nombre sin prefijo XML |
 | `Scopes` ONVIF: `onvif://www.onvif.org/name/...`, `/hardware/...` (modelo) | `ONVIF_SCOPE_KEYS`; `unquote` | `sniffer.py:55`, `:347-352` | Banners `ONVIF:hardware=DS-2CD2043G2-I`, `ONVIF:name=...` (sirven a la regex de texto y, en el futuro, a buscar CVE por modelo) |
 | XML no confiable: un parser XML se expone a entidades externas (XXE) o expansión de entidades | regex acotadas `{0,256}`, `[^<]`; `WSD_MAX_BYTES = 8192` | `sniffer.py:49-54` | Sin parser, sin backtracking catastrófico, tamaño limitado y texto saneado |
 | El tipo lo declara el propio dispositivo y es muy específico | `rule.wsd & dev.wsd_types` → `WEIGHT_STRONG` | `heuristics.py:182-183` | +3 para cámara, impresora o Windows |
-| ONVIF activo revela el modelo | `SENSITIVE_SERVED[3702]` | `report.py:39` | Alerta BAJA: revisar la autenticación ONVIF |
+| ONVIF activo revela el modelo | `SENSITIVE_SERVED[3702]` | `report.py:40` | Alerta BAJA: revisar la autenticación ONVIF |
 
 Límite: el `Hello` solo se envía al conectarse el dispositivo a la red, y la respuesta a un
 `Probe` (`ProbeMatches`) va por unicast a quien preguntó. En pasivo se ve la cámara si
@@ -171,9 +171,9 @@ pasiva más rentable para subir de "fabricante" a "modelo" o "modelo + versión"
 | Las claves no distinguen mayúsculas (RFC 6763, 6.4); una clave sin `=` es un booleano | `key.lower()`; `value = None` | `sniffer.py:225` | `MODEL=` cuenta como `model=`; `solo_clave` se guarda tal cual |
 | Cada fabricante usa sus claves para modelo y versión | `TXT_MODEL_KEYS`, `TXT_FIRMWARE_KEYS` | `sniffer.py:62-63` | Modelo: `md` (Google), `model`, `ty` y `product` (impresoras), `app` (Shelly). Firmware: `ver` (Shelly), `version` (ESPHome), `fw_id`, `osvers`… |
 | No todo lo que parece versión es firmware | (excluidas a propósito) | `sniffer.py:57-60` | `txtvers` = versión del **formato** del TXT; `ve` en Chromecast = versión del **protocolo** |
-| Trazabilidad: guardar todo, interpretar solo lo conocido | `mdns_txt`, `models`, `firmware` | `sniffer.py:229-237`, `device.py:26-28` | Todos los pares en `mdns_txt`; modelo y firmware en campos propios para la futura búsqueda de CVE |
+| Trazabilidad: guardar todo, interpretar solo lo conocido | `mdns_txt`, `models`, `firmware` | `sniffer.py:229-237`, `device.py:39-41` | Todos los pares en `mdns_txt`; modelo y firmware en campos propios para la futura búsqueda de CVE |
 | El modelo es texto que el dispositivo dice de sí mismo | `own = hostname + models + banners` | `heuristics.py:200` | Pesa +2 en las reglas (frente a +1 del fabricante por OUI) |
-| Privacidad: los TXT llevan identificadores (`id`, `deviceid`, `mac`) y nombres del usuario (`fn=Salón de Oscar`, `note=Despacho`) | `SAFE_TXT_KEYS` (lista blanca), `_keep_txt()` | `report.py:235-242`, `:276` | Con `--anonymize` solo quedan las claves técnicas (modelo, versiones, plataforma…) |
+| Privacidad: los TXT llevan identificadores (`id`, `deviceid`, `mac`) y nombres del usuario (`fn=Salón de Oscar`, `note=Despacho`) | `SAFE_TXT_KEYS` (lista blanca), `_keep_txt()` | `report.py:236-243`, `:277` | Con `--anonymize` solo quedan las claves técnicas (modelo, versiones, plataforma…) |
 
 Límites: el saneado solo admite ASCII (`Salón` queda como `Saln`); no todos los
 fabricantes usan las mismas claves, así que habrá TXT con versión que no se reconozcan
@@ -184,10 +184,10 @@ anuncia servicios por mDNS.
 
 | Teoría | Código | Dónde | Qué hace |
 |---|---|---|---|
-| Captura en un hilo aparte que se puede parar | `AsyncSniffer(...)`, `capture.start()` | `sniffer.py:581-583` | Sustituye a `sniff(timeout=...)`, que bloqueaba hasta agotar el plazo |
-| En Scapy 2.8 `AsyncSniffer` no admite `timeout` | `deadline = time.monotonic() + seconds` | `sniffer.py:596-606` | El plazo lo controla el bucle, con esperas cortas de 0,2 s que atienden `stop_event` y Ctrl+C (también en Windows) |
-| Carrera: un `stop()` antes de que el hilo empiece a capturar se ignora | `_stop_capture()` + reintentos | `sniffer.py:547-553`, `:608-611` | Reintenta hasta 5 s hasta que la captura para de verdad |
-| Los errores del hilo no deben perderse | `raise capture.exception` | `sniffer.py:612-613` | Sin permisos o sin Npcap, el error llega a la CLI o a la GUI |
+| Captura en un hilo aparte que se puede parar | `AsyncSniffer(...)`, `capture.start()` | `sniffer.py:583-585` | Sustituye a `sniff(timeout=...)`, que bloqueaba hasta agotar el plazo |
+| En Scapy 2.8 `AsyncSniffer` no admite `timeout` | `deadline = time.monotonic() + seconds` | `sniffer.py:598-608` | El plazo lo controla el bucle, con esperas cortas de 0,2 s que atienden `stop_event` y Ctrl+C (también en Windows) |
+| Carrera: un `stop()` antes de que el hilo empiece a capturar se ignora | `_stop_capture()` + reintentos | `sniffer.py:549-555`, `:610-613` | Reintenta hasta 5 s hasta que la captura para de verdad |
+| Los errores del hilo no deben perderse | `raise capture.exception` | `sniffer.py:614-615` | Sin permisos o sin Npcap, el error llega a la CLI o a la GUI |
 | Se analiza lo capturado hasta el corte | `listened = round(time.monotonic() - t0)` | `net_device_scanner.py` (`run_live`) | El informe guarda los segundos escuchados de verdad |
 | Botón Detener solo durante la escucha | `self.stop_btn`, `self.stop_event.set()` | `gui.py` (`_start`, `_stop`) | Activo en modos con escucha en vivo; se desactiva al terminar |
 
@@ -198,12 +198,12 @@ Para el Hito 6: una sola captura que luego se abre en Wireshark y se vuelve a an
 
 | Teoría | Código | Dónde | Qué hace |
 |---|---|---|---|
-| Guardar como Wireshark: todo lo que llega, sin filtrar | `PcapWriter(..., sync=True)` + `handle(pkt)` | `sniffer.py:572-579` | Cada paquete se escribe **antes** de analizarlo, también los del propio equipo (el análisis los descarta, la captura no) |
-| Detener o Ctrl+C no deben perder la captura | escritura paquete a paquete y `writer.close()` en `finally` | `sniffer.py:582-587` | El fichero queda completo y cerrado aunque se corte o falle la captura (sin permisos) |
-| La espera de la captura, aparte | `_wait_capture()` | `sniffer.py:594-614` | El mismo bucle de antes (plazo, `stop_event`, Ctrl+C, reintentos), movido a una función |
+| Guardar como Wireshark: todo lo que llega, sin filtrar | `PcapWriter(..., sync=True)` + `handle(pkt)` | `sniffer.py:574-581` | Cada paquete se escribe **antes** de analizarlo, también los del propio equipo (el análisis los descarta, la captura no) |
+| Detener o Ctrl+C no deben perder la captura | escritura paquete a paquete y `writer.close()` en `finally` | `sniffer.py:584-589` | El fichero queda completo y cerrado aunque se corte o falle la captura (sin permisos) |
+| La espera de la captura, aparte | `_wait_capture()` | `sniffer.py:596-616` | El mismo bucle de antes (plazo, `stop_event`, Ctrl+C, reintentos), movido a una función |
 | Solo tiene sentido con escucha en vivo | `p.error(...)` | `net_device_scanner.py:79` | No se combina con `--pcap` ni con `--no-sniff`; con `-t 0` avisa de que no se guarda nada |
-| La captura es un dato sensible (todo el tráfico en claro) | aviso en el registro, `.gitignore` | `sniffer.py:573-574` | Excluida de git (`*.pcap`); con `--anonymize` el informe solo guarda el nombre del fichero |
-| GUI | casilla y diálogo "Guardar captura" | `gui.py:217-220`, `:356-362` | Solo activa en modos con escucha; si se cancela el diálogo, no se empieza |
+| La captura es un dato sensible (todo el tráfico en claro) | aviso en el registro, `.gitignore` | `sniffer.py:575-576` | Excluida de git (`*.pcap`); con `--anonymize` el informe solo guarda el nombre del fichero |
+| GUI | casilla y diálogo "Guardar captura" | `gui.py:222-225`, `:361-367` | Solo activa en modos con escucha; si se cancela el diálogo, no se empieza |
 
 La fase de ARP scan no se guarda (la hace `srp` antes de escuchar): la captura empieza con la
 escucha pasiva.
@@ -245,7 +245,7 @@ Sin datos reales para calcular los cocientes (eso es el Hito 6), se usan tres ni
 | Servicios mDNS: específicos salvo los compartidos | `"medium_mdns"` → `MEDIUM_MDNS`, `mdns_weight()` | `rules.json:7`, `heuristics.py:47-48` | `_googlecast._tcp` = 3; `_airplay._tcp` (Apple TV, Mac, altavoces) = 2 |
 | Lo que el dispositivo dice de sí mismo pesa más que su fabricante | `own = hostname + banners` → +2; si no, `vendor` → +1 | `heuristics.py:197-207` | **Fabricante ≠ tipo**: un móvil Google ya no pasa de "baja" como TV |
 | Dominio de la nube del fabricante → fuerte | `WEIGHT_STRONG` | `heuristics.py:209-216` | `hik-connect.com`, `tuyaeu.com` (DNS o SNI de TLS) |
-| El peso solo afecta a identificar, no al riesgo | (sin cambios en `report.py`) | `report.py:27-48` | El 80 y el 1900 siguen generando sus alertas de seguridad |
+| El peso solo afecta a identificar, no al riesgo | (sin cambios en `report.py`) | `report.py:28-49` | El 80 y el 1900 siguen generando sus alertas de seguridad |
 
 ### Las reglas
 
@@ -320,7 +320,7 @@ Qwen (otro asistente de IA) propuso una lista de mejoras; el autor eligió estas
 | Separar **salida** (la tabla, el resumen: stdout) de **registro** (progreso y avisos: stderr / fichero) | `setup_logging()` | `logsetup.py:29-58` | `print_table`/`print_summary` siguen con `print`; el resto pasa a `logging` |
 | Niveles: DEBUG (detalle), INFO (progreso), WARNING/ERROR (avisos) | `ConsoleFormatter` | `logsetup.py:19-26` | En consola se mantiene el estilo `[*]` / `[!]`; `[.]` para depuración |
 | Registro persistente para depurar | `--log scanner.log`, `-v` | `net_device_scanner.py:72-73`, `logsetup.py:50-54` | El fichero recibe todo (DEBUG) con fecha y módulo |
-| Un logger por módulo bajo `iot_scanner` | `log = logging.getLogger(__name__)` | todos los módulos | La GUI cuelga su propio handler para la pestaña Registro (`gui.py:120`) |
+| Un logger por módulo bajo `iot_scanner` | `log = logging.getLogger(__name__)` | todos los módulos | La GUI cuelga su propio handler para la pestaña Registro (`gui.py:125`) |
 
 El registro y la consola **no se anonimizan**: son para el analista. Solo los ficheros
 exportados con `--anonymize` llevan seudónimos.
@@ -329,13 +329,13 @@ exportados con `--anonymize` llevan seudónimos.
 
 | Teoría | Código | Dónde | Qué hace |
 |---|---|---|---|
-| **Seudonimizar** (RGPD art. 4.5): sustituir identificadores por seudónimos | `anonymize(devices, meta)` | `report.py:266-292` | MAC, IP, IPv6, hostname, nombre ONVIF, interfaz y ruta del `.pcap` (leído o guardado) |
-| **Minimización**: conservar solo lo necesario para analizar | (se mantienen) | `report.py:266-292` | Fabricante, puertos, protocolos, servicios, dominios, tipo y alertas siguen en claro |
-| Un hash (incluso con sal) no anonimiza: 2³² IPv4 se prueban en segundos | `hmac.new(key, ..., sha256)` | `report.py:220-229` | HMAC-SHA256 con clave aleatoria de 32 bytes por informe (`secrets`), no guardada: irreversible |
-| Coherencia dentro del informe | `pseudo(kind, value)` | `report.py:220-229` | El mismo dispositivo tiene el mismo seudónimo en JSON, CSV y alertas; distinto en otro informe |
-| Datos que escribe el usuario pueden delatar dónde está | `_anonymize_banner()` | `report.py:259-263` | `ONVIF:name=HIKVISION Entrada` → `ONVIF:name=name-…` |
-| La ruta del `.pcap` lleva el usuario del equipo | `re.split(r"[\\/]", ...)` | `report.py:286-290` | `C:\Users\…\lab.pcap` → `lab.pcap`, también en Linux (`os.path.basename` solo entiende el separador del sistema: fallo de la CI del 2026-10-26) |
-| Solo afecta a lo exportado | `export()` | `net_device_scanner.py:141-153`; casilla en `gui.py:310` | La tabla en pantalla sigue mostrando los datos reales |
+| **Seudonimizar** (RGPD art. 4.5): sustituir identificadores por seudónimos | `anonymize(devices, meta)` | `report.py:267-293` | MAC, IP, IPv6, hostname, nombre ONVIF, interfaz y ruta del `.pcap` (leído o guardado) |
+| **Minimización**: conservar solo lo necesario para analizar | (se mantienen) | `report.py:267-293` | Fabricante, puertos, protocolos, servicios, dominios, tipo y alertas siguen en claro |
+| Un hash (incluso con sal) no anonimiza: 2³² IPv4 se prueban en segundos | `hmac.new(key, ..., sha256)` | `report.py:221-230` | HMAC-SHA256 con clave aleatoria de 32 bytes por informe (`secrets`), no guardada: irreversible |
+| Coherencia dentro del informe | `pseudo(kind, value)` | `report.py:221-230` | El mismo dispositivo tiene el mismo seudónimo en JSON, CSV y alertas; distinto en otro informe |
+| Datos que escribe el usuario pueden delatar dónde está | `_anonymize_banner()` | `report.py:260-264` | `ONVIF:name=HIKVISION Entrada` → `ONVIF:name=name-…` |
+| La ruta del `.pcap` lleva el usuario del equipo | `re.split(r"[\\/]", ...)` | `report.py:287-291` | `C:\Users\…\lab.pcap` → `lab.pcap`, también en Linux (`os.path.basename` solo entiende el separador del sistema: fallo de la CI del 2026-10-26) |
+| Solo afecta a lo exportado | `export()` | `net_device_scanner.py:141-153`; casilla en `gui.py:315` | La tabla en pantalla sigue mostrando los datos reales |
 
 Limitación: las consultas DNS y el SNI se conservan porque son evidencia técnica, pero en
 un móvil pueden revelar hábitos de navegación.
@@ -366,7 +366,7 @@ un móvil pueden revelar hábitos de navegación.
 
 | Teoría | Código | Dónde | Qué hace |
 |---|---|---|---|
-| Filtrar sin perder datos: ocultar filas, no borrarlas | `tree.detach` / `tree.reattach` | `gui.py:577-590` | Busca el texto en IP, MAC, fabricante, hostname y tipo mientras se escribe; muestra "N de M" |
+| Filtrar sin perder datos: ocultar filas, no borrarlas | `tree.detach` / `tree.reattach` | `gui.py:583-596` | Busca el texto en IP, MAC, fabricante, hostname y tipo mientras se escribe; muestra "N de M" |
 
 ## Hito 6 — Primera prueba real frente a Wireshark (2026-11-19)
 
@@ -406,8 +406,8 @@ IP de servidores (`199.232.215.52`, `160.79.104.10`…) y el escáner se quedaba
 
 | Teoría | Código | Dónde | Qué hace |
 |---|---|---|---|
-| ARP liga una IP a una MAC en la propia red: es la fuente fiable | `self._arp_ip`, `_ip_from_arp()` | `sniffer.py:442`, `:452-454`, `:487` | La IP del ARP (pasivo o del ARP scan) manda sobre la de los paquetes IP; se queda la primera (proxy ARP) |
-| Sin ARP, una privada gana a una pública | `_better_ip()`, `is_global_ip()` | `sniffer.py:456-467`, `:139-144`, `:492` | Privadas, link-local y CGNAT no son "globales"; una pública solo se usa si no hay otra |
+| ARP liga una IP a una MAC en la propia red: es la fuente fiable | `self._arp_ip`, `_ip_from_arp()` | `sniffer.py:442`, `:452-454`, `:489` | La IP del ARP (pasivo o del ARP scan) manda sobre la de los paquetes IP; se queda la primera (proxy ARP) |
+| Sin ARP, una privada gana a una pública | `_better_ip()`, `is_global_ip()` | `sniffer.py:456-467`, `:139-144`, `:494` | Privadas, link-local y CGNAT no son "globales"; una pública solo se usa si no hay otra |
 
 Resultado en las dos capturas: el router pasa a `10.1.192.1` y ningún dispositivo queda con IP
 pública.
@@ -422,6 +422,39 @@ esa etiqueta (confianza baja) solo por hacer `M-SEARCH`. Buscar UPnP es lo que h
 
 **Para calibrar más adelante:** "Equipo Windows" sale del `USER-AGENT` de Chrome en el M-SEARCH
 (`Chromium/128 ... Windows`), +2 con confianza baja: acierta, pero es una sola pista.
+
+### Herramientas para el Hito 6: horas y evaluación (2026-11-23)
+
+**Primera y última vez visto.** Cada dispositivo guarda la hora del primer y del último paquete
+(la de la captura: en un `.pcap`, la de cuando se grabó). Sirve para reconocer quién es quién
+("a las 18:05 desenchufé la cámara") y para ver qué equipos solo hablan un instante.
+
+| Código | Dónde | Qué hace |
+|---|---|---|
+| `Device.seen()`, `first_seen`, `last_seen` | `device.py:49-50`, `:59-67` | Mínimo y máximo, aunque los paquetes lleguen desordenados |
+| `iso_time()` | `device.py:10-19` | Hora local con zona (`2026-11-19T18:30:04+01:00`); si Windows no puede convertirla, UTC |
+| `dev.seen(pkt.time)` | `sniffer.py:480` | En la escucha y al leer un `.pcap`; el ARP scan usa la hora de la respuesta (`discovery.py:131-132`) |
+| JSON, CSV y detalle de la GUI | `report.py`, `gui.py` | Columnas `first_seen` y `last_seen`; en la GUI, "visto: 18:30:04 → 18:30:26" |
+
+**Evaluación frente a la verdad** (`iot_scanner/evaluate.py`). Convierte la comparación en
+números para la memoria y es la forma objetiva de calibrar pesos y umbrales:
+
+```bash
+python -m iot_scanner.evaluate informe.json --plantilla verdad.csv   # rellenar tipo_real a mano
+python -m iot_scanner.evaluate informe.json verdad.csv --markdown    # métricas
+```
+
+| Teoría | Código | Dónde | Qué hace |
+|---|---|---|---|
+| La "verdad" la pone quien conoce la red | `write_template()`, `load_truth()` | `evaluate.py:67-80`, `:83-103` | Plantilla con una fila por dispositivo; `tipo_real` es una etiqueta de las reglas u "Otro" (tipo no cubierto). Una errata en la etiqueta da error en vez de contar como "Otro" |
+| Clasificación con rechazo: acierto, fallo, no identificado (falso negativo), falso positivo, rechazo correcto | `_outcome()` | `evaluate.py:106-111` | Para un tipo "Otro", lo correcto es **no** etiquetar |
+| Exactitud y exactitud en las 3 candidatas | `evaluate()` | `evaluate.py:118-171` | Sobre los dispositivos vistos; los que no hablaron cuentan aparte ("no visto") |
+| Precisión, exhaustividad y F1 por regla (una contra las demás) | `per_label` | `evaluate.py:137-147` | Precisión baja = la regla etiqueta de más (falsos positivos); exhaustividad baja = se le escapan dispositivos |
+| Calibración: ¿"alta" acierta de verdad más que "baja"? | `per_confidence` | `evaluate.py:149-154` | Si no, hay que mover los umbrales del Hito 3 (`confidence_levels`) |
+| Matriz de confusión | `confusion` | `evaluate.py:165-166`, `format_result()` `:178-206` | Qué se confunde con qué; tablas en texto o Markdown |
+
+Sobre el laboratorio **sintético** sale un 93 %, pero no mide nada: ese tráfico está hecho a la
+medida de las reglas. La cifra válida es la de los dispositivos reales.
 
 ---
 
@@ -455,7 +488,7 @@ opción 12. En DHCPv6 (RFC 8415) el cliente habla desde el puerto **546** y pued
 
 | Teoría | Código | Dónde | Qué hace |
 |---|---|---|---|
-| Solo cuenta lo que manda el cliente | `sport == PORT_DHCP6_CLIENT` | `sniffer.py:136`, `:535` | Las respuestas del servidor (547) no describen al dispositivo |
+| Solo cuenta lo que manda el cliente | `sport == PORT_DHCP6_CLIENT` | `sniffer.py:136`, `:537` | Las respuestas del servidor (547) no describen al dispositivo |
 | En Scapy los mensajes (Solicit, Request…) son subclases de `DHCP6`, y `haslayer()` no las reconoce | `issubclass(layer, DHCP6)` | `sniffer.py:149` | Comprueba las capas a mano |
 | Opción 39, Client FQDN (RFC 4704) | `DHCP6OptClientFQDN` | `sniffer.py:152-156` | Primera etiqueta como hostname, **solo si no había** (DHCPv4 y mDNS mandan) |
 | Opción 16, Vendor Class (número de empresa de IANA + textos) | `DHCP6OptVendorClass` | `sniffer.py:157-162` | Banner `DHCPv6:...` saneado, como mucho 8 |
@@ -473,9 +506,9 @@ Un único nivel por dispositivo para decidir qué revisar primero. Resume sus al
 
 | Código | Dónde | Qué hace |
 |---|---|---|
-| `_cve_risk()` | `report.py:145-150` | Riesgo que aporta un CVE según su certeza, CVSS y KEV |
-| `device_risk()` | `report.py:153-169` | El peor nivel de sus alertas y CVE, con los motivos ("3 alertas (peor: MEDIA); 4 CVE fiables (CVSS máx. 7.5)") |
-| `build_risk()` | `report.py:172-181`, `:198` | Lista ordenada en el resumen; columna `riesgo` en el CSV y en la tabla de la GUI (ordena por gravedad, no por orden alfabético) |
+| `_cve_risk()` | `report.py:146-151` | Riesgo que aporta un CVE según su certeza, CVSS y KEV |
+| `device_risk()` | `report.py:154-170` | El peor nivel de sus alertas y CVE, con los motivos ("3 alertas (peor: MEDIA); 4 CVE fiables (CVSS máx. 7.5)") |
+| `build_risk()` | `report.py:173-182`, `:199` | Lista ordenada en el resumen; columna `riesgo` en el CSV y en la tabla de la GUI (ordena por gravedad, no por orden alfabético) |
 
 **Decisión discutible:** un CVE con CVSS 10 pero sin versión confirmada (el Chromecast del
 ejemplo) se queda en BAJO, porque no sabemos si el equipo está actualizado.
@@ -496,8 +529,8 @@ No vale quedarse con "las dos últimas etiquetas": `news.bbc.co.uk` daría `co.u
 | Lista copiada en el repositorio (342 KB, MPL-2.0), sin internet | `public_suffix_list.dat` | `iot_scanner/` | Versión del 2026-11-17; se actualiza con un `curl` (instrucciones en `psl.py`) |
 | Formato: reglas normales, comodines `*.ck` y excepciones `!www.ck` | `load()` | `psl.py:40-56` | Reglas internacionales pasadas a punycode, como llegan en el tráfico |
 | Sufijo más largo que casa; si ninguno, regla por defecto `*` | `registrable_domain()` | `psl.py:68-88` | Sufijo + una etiqueta |
-| También en las **evidencias** de las etiquetas | `_anonymize_labels()` | `report.py:247-256` | "consulta dev.hik-connect.com (+3)" → "consulta hik-connect.com (+3)"; si no, el dominio completo seguía en el informe |
-| Al anonimizar | `anonymize()` | `report.py:279-280` | La identificación se hace antes, con los dominios completos: no cambia |
+| También en las **evidencias** de las etiquetas | `_anonymize_labels()` | `report.py:248-257` | "consulta dev.hik-connect.com (+3)" → "consulta hik-connect.com (+3)"; si no, el dominio completo seguía en el informe |
+| Al anonimizar | `anonymize()` | `report.py:280-281` | La identificación se hace antes, con los dominios completos: no cambia |
 
 ---
 
@@ -540,8 +573,8 @@ invierte el bit U/L. `b8:27:eb:00:00:13` → `ba27:ebff:fe00:13`.
 |---|---|---|---|
 | Sacar la MAC del identificador de interfaz | `eui64_mac()` | `sniffer.py:173-182` | Comprueba `ff:fe` en los bytes 3-4 del identificador y deshace el bit U/L |
 | Solo las globales filtran | `leaks_mac()`, `GLOBAL_UNICAST` | `sniffer.py:170`, `:185-191` | Global **y** con la MAC real del propio dispositivo (no la de otro) |
-| Se marca al ver el paquete | `dev.eui64_global` | `sniffer.py:499-500` | Un booleano, no la dirección: así sobrevive a `--anonymize` sin revelar la IPv6 |
-| Alerta de privacidad | `build_alerts` | `report.py:100-103` | BAJA, sin puerto |
+| Se marca al ver el paquete | `dev.eui64_global` | `sniffer.py:501-502` | Un booleano, no la dirección: así sobrevive a `--anonymize` sin revelar la IPv6 |
+| Alerta de privacidad | `build_alerts` | `report.py:101-104` | BAJA, sin puerto |
 
 ---
 
@@ -571,7 +604,7 @@ El tipo va en una URN: `urn:schemas-upnp-org:device:InternetGatewayDevice:1`. El
 | Firmware frente a librería | `_add_versions()`, `LIBRARY_NAMES` | `sniffer.py:262`, `:287-292` | Producto → `firmware`; librería → `software` (`miniupnpd/2.1`) |
 | El cliente DHCP de BusyBox lleva su versión | `_DHCP_CLIENT` | `sniffer.py:266`, `:125-130` | `udhcp 1.24.1` → `software` = `udhcp/1.24.1` (es la versión de BusyBox, no la del firmware) |
 | Pista fuerte en las reglas | campo `upnp` de las reglas | `heuristics.py:60`, `:187-189`, `rules.json:73`, `:86` | Router: `InternetGatewayDevice`, `WANIPConnection`…; multimedia: `MediaRenderer`… IGD y WANIPConnection los anuncia el mismo router: cuentan **una vez** (+3) |
-| UPnP IGD: cualquier equipo de la LAN puede pedir al router que abra puertos hacia internet, sin autenticación | `SENSITIVE_UPNP` | `report.py:53-62`, `:97-99` | Alerta MEDIA por IGD, WANIPConnection o WANPPPConnection |
+| UPnP IGD: cualquier equipo de la LAN puede pedir al router que abra puertos hacia internet, sin autenticación | `SENSITIVE_UPNP` | `report.py:54-63`, `:98-100` | Alerta MEDIA por IGD, WANIPConnection o WANPPPConnection |
 | Las librerías tienen CVE propios, con su versión | `SOFTWARE_CPE`, `device_software()` | `vulns.py:74-81`, `:250-257`, `:391` | `miniupnpd` → `miniupnp_project:miniupnpd`, `udhcp` → `busybox:busybox`; el rango se compara con la versión de la librería |
 | Una librería no dice nada del hardware | `if not products` | `vulns.py:410` | Aunque haya CVE de librería, se hace la suposición por fabricante |
 
@@ -633,10 +666,10 @@ sabemos del dispositivo.
 
 | Teoría | Código | Dónde | Qué hace |
 |---|---|---|---|
-| CVE separado de las alertas | `build_cve_list()`, `print_cves()` | `report.py:115-126`, `:343-363` | Sección "Vulnerabilidades conocidas", con certeza (`certainty_label()`: "fabricante (suposición)"), KEV y cuántos se descartaron por versión |
-| Solo un CVE tan seguro y urgente como un Telnet abierto se convierte en alerta | bucle `for c in dev.cves` | `report.py:106-111` | Alerta ALTA si está en **KEV** y la certeza es **modelo+firmware**; sin puerto (`-`) |
-| JSON/CSV | `Device.cves`, `_cve_cell()` | `device.py:34`, `report.py:393-394` | `cves` por dispositivo; en el CSV `CVE-… (CVSS, certeza, KEV)` |
-| GUI | pestaña CVE, casilla | `gui.py:213-216`, `:264-271`, `:485-492` | Casilla "Buscar CVE conocidos"; pestaña aparte con las filas KEV en rojo; columna CVE en la tabla |
+| CVE separado de las alertas | `build_cve_list()`, `print_cves()` | `report.py:116-127`, `:344-364` | Sección "Vulnerabilidades conocidas", con certeza (`certainty_label()`: "fabricante (suposición)"), KEV y cuántos se descartaron por versión |
+| Solo un CVE tan seguro y urgente como un Telnet abierto se convierte en alerta | bucle `for c in dev.cves` | `report.py:107-112` | Alerta ALTA si está en **KEV** y la certeza es **modelo+firmware**; sin puerto (`-`) |
+| JSON/CSV | `Device.cves`, `_cve_cell()` | `device.py:47`, `report.py:394-395` | `cves` por dispositivo; en el CSV `CVE-… (CVSS, certeza, KEV)` |
+| GUI | pestaña CVE, casilla | `gui.py:218-221`, `:269-276`, `:490-497` | Casilla "Buscar CVE conocidos"; pestaña aparte con las filas KEV en rojo; columna CVE en la tabla |
 | CLI | `--cve`, `--cve-cache` | `net_device_scanner.py:68-71`, `:136-137` | Se busca después de clasificar |
 
 ### Ejemplo con datos reales (NVD, 2026-11-16)

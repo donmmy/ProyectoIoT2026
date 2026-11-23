@@ -476,6 +476,8 @@ class PassiveSniffer:
 
         dev = self._get_device(src_mac)
         dev.packet_count += 1
+        # Hora del paquete según la captura (en un .pcap, la de cuando se grabó)
+        dev.seen(getattr(pkt, "time", None))
 
         # ARP: útil en redes con aislamiento, los equipos se anuncian igual. Es la fuente
         # fiable de la IP de una MAC: manda sobre lo visto en paquetes IP

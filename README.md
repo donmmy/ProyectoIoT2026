@@ -143,7 +143,7 @@ python -m tests.lab_packets          # la regenera en ../ejemplos/ejemplo_lab.pc
 | + | `iot_scanner/vulns.py` | `--cve`: modelo → CPE (diccionario de NVD), librerías de los banners (miniupnpd, libupnp, BusyBox), CVE de NVD, nivel de certeza por versión, marca de CISA KEV, caché y ritmo de consultas. |
 
 `iot_scanner/device.py` define el modelo de datos común, `iot_scanner/logsetup.py` el registro,
-`iot_scanner/psl.py` el dominio registrable con la Public Suffix List (`public_suffix_list.dat`),
+`iot_scanner/evaluate.py` la evaluación del Hito 6, `iot_scanner/psl.py` el dominio registrable con la Public Suffix List (`public_suffix_list.dat`),
 `net_device_scanner.py` es la CLI y `gui.py` la interfaz gráfica (tkinter, incluido en Python;
 reutiliza las funciones de la CLI).
 
@@ -151,7 +151,7 @@ reutiliza las funciones de la CLI).
 
 ```bash
 cd programa
-python -m pytest -q --cov=iot_scanner --cov-report=term-missing   # 188 tests; cobertura del paquete: 95 %
+python -m pytest -q --cov=iot_scanner --cov-report=term-missing   # 196 tests; cobertura del paquete: 95 %
 python -m flake8 --max-line-length 120 .
 python -m bandit -q -r . -s B101                                   # B101 = assert de pytest
 ```
@@ -196,6 +196,18 @@ Primera prueba (2026-11-19, red Wi-Fi compartida, sin punto de acceso propio):
 Corregido tras la prueba: el router aparecía con la IP de un servidor de internet (ahora manda
 la IP del ARP) y la regla UPnP etiquetaba a quien solo busca por SSDP. Falta la prueba con los
 dispositivos IoT del laboratorio.
+
+Para medir la identificación, `iot_scanner.evaluate` cruza un informe con la "verdad" (qué es
+cada aparato, que rellena quien conoce la red) y da exactitud, precisión, exhaustividad y F1 por
+regla y exactitud por nivel de confianza (para calibrar pesos y umbrales):
+
+```bash
+python -m iot_scanner.evaluate informe.json --plantilla verdad.csv   # rellenar la columna tipo_real
+python -m iot_scanner.evaluate informe.json verdad.csv --markdown    # tablas para la memoria
+```
+
+Cada dispositivo guarda además la hora de su primer y último paquete (`first_seen`,
+`last_seen`), útil para reconocerlos al encenderlos o desenchufarlos durante la captura.
 
 ## Limitaciones conocidas
 
