@@ -53,6 +53,7 @@ permisos de administrador para capturar (o sin ellos, si analiza un `.pcap`).
 |---|---|---|---|
 | **S**uplantación | Un equipo falsifica su MAC, hostname o anuncios para parecer otro | La identificación es una **hipótesis** con evidencias y puntos, nunca un veredicto; varias pistas independientes pesan más que una | `heuristics.py` (pesos y confianza) |
 | **T**ampering (manipulación) | Texto de red con caracteres de control, HTML o fórmulas | Todo texto se sanea con una lista blanca de caracteres y se recorta | `sniffer.sanitize_text` |
+| | XSS en el informe visual: un hostname con `<script>` se ejecutaría en el navegador | Todo texto se escapa (`html.escape`) y la página no usa JavaScript, con CSP `default-src 'none'`: aunque algo se colara, no se ejecutaría. Sin recursos externos | `visual.esc`, `visual.CSP` (test `test_hostile_text_is_escaped_and_scripts_blocked`) |
 | | Fórmulas en el CSV (`=HYPERLINK(...)`) | Las celdas que empiezan por `= + - @` se escapan | `report._csv_safe` |
 | | XML de WS-Discovery con entidades (XXE, "billion laughs") | No se usa un parser XML: regex acotadas sobre 8 KB como máximo | `sniffer.WSD_MAX_BYTES` |
 | | ClientHello TLS cortado o con longitudes falsas | El parser comprueba cada longitud y devuelve `None` | `sniffer.tls_sni` |

@@ -24,6 +24,7 @@ Uso:
     python3 net_device_scanner.py --pcap c.pcap --anonymize -o res.json   # informe sin MAC/IP reales
     python3 net_device_scanner.py --pcap c.pcap --log scanner.log -v      # registro de depuración
     python3 net_device_scanner.py --pcap c.pcap --cve                     # + CVE conocidos (internet)
+    python3 net_device_scanner.py --pcap c.pcap --html informe.html       # informe visual (gráficas)
     sudo python3 net_device_scanner.py -t 300 --save-pcap lab.pcap        # guarda la captura (Wireshark, --pcap)
 """
 
@@ -38,7 +39,7 @@ except ImportError:
     print("[!] Falta scapy. Instálalo con: pip install -r requirements.txt")
     sys.exit(1)
 
-from iot_scanner import discovery, heuristics, report, sniffer, vulns
+from iot_scanner import discovery, heuristics, report, sniffer, visual, vulns
 from iot_scanner.logsetup import LOGGER_NAME, setup_logging
 
 log = logging.getLogger(f"{LOGGER_NAME}.cli")
@@ -62,6 +63,7 @@ def parse_args(argv=None):
                    help="Guarda los paquetes de la escucha en vivo en un .pcap (para Wireshark o --pcap)")
     p.add_argument("-o", "--output", help="Ruta del fichero JSON de salida")
     p.add_argument("--csv", help="Ruta del fichero CSV de salida")
+    p.add_argument("--html", help="Informe visual (gráficas) en un fichero HTML que se abre en el navegador")
     p.add_argument("--anonymize", action="store_true",
                    help="Seudónimos (HMAC con clave aleatoria) para MAC, IP, hostname... en JSON/CSV")
     p.add_argument("--rules", help="Fichero de reglas JSON propio (por defecto iot_scanner/rules.json)")
@@ -139,8 +141,8 @@ def analyze(args, stop_event=None):
 
 
 def export(devices, meta, args):
-    """Guarda JSON/CSV; con --anonymize, de una copia con seudónimos."""
-    if not (args.output or args.csv):
+    """Guarda JSON/CSV/HTML; con --anonymize, de una copia con seudónimos."""
+    if not (args.output or args.csv or getattr(args, "html", None)):
         return
     if args.anonymize:
         devices, meta = report.anonymize(devices, meta)
@@ -150,6 +152,8 @@ def export(devices, meta, args):
         report.export_json(devices, summary, args.output)
     if args.csv:
         report.export_csv(devices, args.csv)
+    if getattr(args, "html", None):
+        visual.write_html(devices, summary, args.html)
 
 
 def main(argv=None):

@@ -35,7 +35,7 @@ Documento de planteamiento: `Desarrollo de Herramientas de Ciberseguridad.pdf`
 | 5 | Triaje asistido por IA (datos anonimizados y saneados) | ⏳ Pendiente (opcional) |
 | 6 | Pruebas en laboratorio real vs. Wireshark, casos de prueba, memoria, `AI_USAGE.md` | 🔄 En curso: primera prueba en red compartida (2026-11-19) |
 
-Tests: **197 pasan** (`pytest`), con tráfico sintético; no requieren root ni red. Cobertura del
+Tests: **207 pasan** (`pytest`), con tráfico sintético; no requieren root ni red. Cobertura del
 paquete `iot_scanner`: 94 %. CI en GitHub Actions (`.github/workflows/ci.yml`) en cada push.
 
 ## Estructura
@@ -64,6 +64,7 @@ programa/               todo el código (ejecutar desde aquí)
     report.py           Hito 4: build_alerts, build_cve_list, build_summary, print_*, export_json,
                         export_csv, anonymize (seudónimos HMAC para --anonymize)
     evaluate.py         Hito 6: plantilla de verdad y métricas (python -m iot_scanner.evaluate)
+    visual.py           informe HTML con gráficas SVG (tipos, riesgo/alertas, línea de tiempo); sin JS, CSP
     psl.py              registrable_domain (eTLD+1) con public_suffix_list.dat (MPL-2.0)
     vulns.py            --cve: Client (caché + ritmo NVD), find_products (modelo -> CPE),
                         product_cves, assess (certeza), version_in_range, load_kev, lookup_all
@@ -212,7 +213,7 @@ cd programa
 
 Captura en vivo: Windows necesita **Npcap** y consola de administrador; Linux/Mac `sudo`.
 Opciones: `-i`, `-n`, `-t`, `--arp-timeout`, `--arp-interval`, `--sniff-only`, `--no-sniff`,
-`--pcap`, `--save-pcap`, `-o`, `--csv`, `--anonymize`, `--cve`, `--cve-cache`, `--rules`, `--log`, `-v`,
+`--pcap`, `--save-pcap`, `-o`, `--csv`, `--html`, `--anonymize`, `--cve`, `--cve-cache`, `--rules`, `--log`, `-v`,
 `--list-ifaces`.
 
 ## Entorno y trampas conocidas
@@ -334,3 +335,6 @@ Opciones: `-i`, `-n`, `-t`, `--arp-timeout`, `--arp-interval`, `--sniff-only`, `
   (`iot_scanner/evaluate.py`). Tests 188 → 196. Asistido por Claude.
 - **2026-11-23** — GUI: tabla agrupada en carpetas por tipo ("Sin identificar" al final y
   cerrada); revisada en pantalla por primera vez (casillas, Riesgo, CVE). Tests 196 → 197.
+- **2026-11-23** — Informe visual (propuesta de **Qwen**): `iot_scanner/visual.py`, `--html` y botón
+  *Ver gráficas* (HTML temporal borrado al cerrar). SVG sin librerías, escapado y CSP sin scripts.
+  Tests 197 → 207.

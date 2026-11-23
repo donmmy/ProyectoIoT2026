@@ -14,9 +14,12 @@ USO LEGAL: solo en redes propias o con autorización explícita.
 import ctypes
 import os
 import queue
+import tempfile
 import sys
 import threading
 import time
+import webbrowser
+from pathlib import Path
 import logging
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -36,7 +39,7 @@ except ImportError:
     sys.exit(1)
 
 import net_device_scanner as cli
-from iot_scanner import report
+from iot_scanner import report, visual
 from iot_scanner.logsetup import ConsoleFormatter, setup_logging
 
 MODES = {
@@ -154,6 +157,8 @@ class ScannerApp(ttk.Frame):
     def __init__(self, master):
         super().__init__(master, padding=10)
         self.master = master
+        self._temp_files = []   # HTML temporales de "Ver gráficas": se borran al cerrar
+        master.protocol("WM_DELETE_WINDOW", self._on_close)
         self.queue = queue.Queue()
         self.devices = {}
         self.summary = None
@@ -326,6 +331,8 @@ class ScannerApp(ttk.Frame):
         self.progress.pack(side="left")
         self.status = ttk.Label(foot, text="Listo.")
         self.status.pack(side="left", padx=8)
+        self.charts_btn = ttk.Button(foot, text="Ver gráficas", command=self._show_charts, state="disabled")
+        self.charts_btn.pack(side="right", padx=(6, 0))
         self.csv_btn = ttk.Button(foot, text="Exportar CSV…", command=self._export_csv, state="disabled")
         self.csv_btn.pack(side="right")
         self.json_btn = ttk.Button(foot, text="Exportar JSON…", command=self._export_json, state="disabled")
@@ -398,6 +405,7 @@ class ScannerApp(ttk.Frame):
         self.start_btn.configure(state="disabled")
         self.json_btn.configure(state="disabled")
         self.csv_btn.configure(state="disabled")
+        self.charts_btn.configure(state="disabled")
         self.status.configure(text="Analizando…")
         self.tabs.select(4)  # Registro
         self.started_at = time.time()
@@ -467,6 +475,7 @@ class ScannerApp(ttk.Frame):
         self.show_results(devices, summary)
         self.json_btn.configure(state="normal")
         self.csv_btn.configure(state="normal")
+        self.charts_btn.configure(state="normal")
         self.status.configure(text=f"{summary['device_count']} dispositivos, "
                                    f"{len(summary['alerts'])} alertas.")
         self.tabs.select(0)
@@ -649,6 +658,30 @@ class ScannerApp(ttk.Frame):
         self.filter_info.configure(text=f"{sum(shown.values())} de {total}" if needle else "")
 
     # ---------------- exportar ----------------
+
+    def _show_charts(self, open_browser=True):
+        """Informe visual en un HTML temporal abierto en el navegador (se borra al cerrar la ventana).
+
+        Respeta la casilla Anonimizar. El fichero va a la carpeta temporal del usuario: no se
+        borra al momento porque el navegador lo abre por su cuenta, un poco después."""
+        devices, summary = self._report_data()
+        fd, path = tempfile.mkstemp(prefix="iot_scanner_", suffix=".html")
+        os.close(fd)
+        visual.write_html(devices, summary, path)
+        self._temp_files.append(path)
+        if open_browser:
+            webbrowser.open(Path(path).as_uri())
+        self.status.configure(text="Gráficas abiertas en el navegador.")
+        return path
+
+    def _on_close(self):
+        for path in self._temp_files:
+            try:
+                os.remove(path)
+            except OSError:
+                pass            # ya borrado, o el navegador aún lo tiene abierto
+        self._temp_files.clear()
+        self.master.destroy()
 
     def _report_data(self):
         """(devices, summary) a exportar: los reales o una copia con seudónimos."""

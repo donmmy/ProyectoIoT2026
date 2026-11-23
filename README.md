@@ -74,7 +74,8 @@ busca por IP, MAC, fabricante, hostname o tipo. Pestañas:
 - **CVE**: vulnerabilidades conocidas si se marcó *Buscar CVE conocidos* (necesita internet);
   las que están en CISA KEV, en rojo.
 - **Resumen** y **Registro** (la salida que daría la CLI).
-- Botones **Exportar JSON / CSV**.
+- Botones **Exportar JSON / CSV** y **Ver gráficas**: abre en el navegador un informe visual (tipos,
+  riesgo y alertas, línea de tiempo) desde un HTML temporal que se borra al cerrar la ventana.
 
 El modo `.pcap` no necesita permisos de administrador. Para probar sin red real, elige
 `ejemplos/ejemplo_lab.pcap`.
@@ -98,6 +99,7 @@ python net_device_scanner.py --pcap c.pcap --log scanner.log -v          # regis
 python net_device_scanner.py --pcap c.pcap --rules mis_reglas.json       # reglas propias
 python net_device_scanner.py --pcap c.pcap --cve                         # + CVE conocidos (internet)
 python net_device_scanner.py -t 300 --save-pcap lab.pcap                 # guarda la captura (Wireshark, --pcap)
+python net_device_scanner.py --pcap c.pcap --html informe.html           # informe visual con gráficas
 ```
 
 - **`--anonymize`**: los JSON/CSV exportados llevan seudónimos (HMAC-SHA256 con una clave
@@ -109,6 +111,10 @@ python net_device_scanner.py -t 300 --save-pcap lab.pcap                 # guard
   casilla *Anonimizar al exportar*.
 - **Registro**: el progreso y los avisos salen por stderr (`[*]`, `[!]`; `[.]` con `-v`) y,
   con `--log`, a un fichero con todo el detalle. La tabla y el resumen salen por stdout.
+- **`--html`**: informe visual en un solo fichero HTML (gráficas SVG de tipos, riesgo y alertas, y
+  línea de tiempo de cada dispositivo, más la tabla de datos). Sin librerías ni internet, sin
+  JavaScript (los tooltips son nativos) y con una política CSP que bloquea cualquier script: el
+  texto que viene de la red se escapa y, aunque algo se colara, no se ejecutaría.
 - **`--save-pcap`**: guarda los paquetes de la escucha en vivo en un `.pcap` (en la GUI, la casilla
   *Guardar la captura*), para abrirla en Wireshark o repetir el análisis con `--pcap`. Lleva todo
   el tráfico en claro: es un dato sensible (está en `.gitignore`).
@@ -145,7 +151,7 @@ python -m tests.lab_packets          # la regenera en ../ejemplos/ejemplo_lab.pc
 | + | `iot_scanner/vulns.py` | `--cve`: modelo → CPE (diccionario de NVD), librerías de los banners (miniupnpd, libupnp, BusyBox), CVE de NVD, nivel de certeza por versión, marca de CISA KEV, caché y ritmo de consultas. |
 
 `iot_scanner/device.py` define el modelo de datos común, `iot_scanner/logsetup.py` el registro,
-`iot_scanner/evaluate.py` la evaluación del Hito 6, `iot_scanner/psl.py` el dominio registrable con la Public Suffix List (`public_suffix_list.dat`),
+`iot_scanner/evaluate.py` la evaluación del Hito 6, `iot_scanner/visual.py` el informe visual, `iot_scanner/psl.py` el dominio registrable con la Public Suffix List (`public_suffix_list.dat`),
 `net_device_scanner.py` es la CLI y `gui.py` la interfaz gráfica (tkinter, incluido en Python;
 reutiliza las funciones de la CLI).
 
@@ -153,7 +159,7 @@ reutiliza las funciones de la CLI).
 
 ```bash
 cd programa
-python -m pytest -q --cov=iot_scanner --cov-report=term-missing   # 197 tests; cobertura del paquete: 95 %
+python -m pytest -q --cov=iot_scanner --cov-report=term-missing   # 207 tests; cobertura del paquete: 95 %
 python -m flake8 --max-line-length 120 .
 python -m bandit -q -r . -s B101                                   # B101 = assert de pytest
 ```
