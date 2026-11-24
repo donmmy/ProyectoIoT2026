@@ -409,7 +409,7 @@ def export_json(devices, summary, path):
 
 CSV_FIELDS = ["ip", "mac", "vendor", "hostname", "source", "packet_count", "first_seen", "last_seen",
               "tipo_probable", "confianza", "riesgo", "evidencias", "protocols",
-              "ports_src", "ports_dst", "mdns_services", "banners",
+              "ports_src", "ports_dst", "mdns_services", "mdns_queries", "banners",
               "ipv6", "tls_sni", "ntp_servers", "wsd_types", "models", "firmware", "mdns_txt",
               "upnp_types", "software", "dhcp_fingerprint", "eui64_global", "cves"]
 
@@ -445,6 +445,7 @@ def export_csv(devices, path):
                 "ports_src": " ".join(map(str, sorted(d.ports_src))),
                 "ports_dst": " ".join(map(str, sorted(d.ports_dst))),
                 "mdns_services": " ".join(sorted(d.mdns_services)),
+                "mdns_queries": " ".join(sorted(d.mdns_queries)),
                 "banners": " | ".join(sorted(d.banners)),
                 "ipv6": " ".join(sorted(d.ipv6)),
                 "tls_sni": " ".join(sorted(d.tls_sni)),

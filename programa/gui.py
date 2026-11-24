@@ -614,6 +614,7 @@ class ScannerApp(ttk.Frame):
         lines.append("")
         for key, title in (("protocols", "Protocolos"), ("ports_src", "Puertos que sirve"),
                            ("ports_dst", "Puertos a los que conecta"), ("mdns_services", "Servicios mDNS"),
+                           ("mdns_queries", "Busca por mDNS"),
                            ("dns_queries", "Consultas DNS"), ("tls_sni", "TLS (SNI)"),
                            ("ntp_servers", "Servidores NTP"), ("ipv6", "IPv6"),
                            ("wsd_types", "WS-Discovery"), ("models", "Modelo"),

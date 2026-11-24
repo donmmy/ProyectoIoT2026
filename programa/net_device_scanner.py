@@ -61,6 +61,9 @@ def parse_args(argv=None):
     mode.add_argument("--pcap", help="Analiza un fichero .pcap en lugar de capturar en vivo")
     p.add_argument("--save-pcap", metavar="FICHERO",
                    help="Guarda los paquetes de la escucha en vivo en un .pcap (para Wireshark o --pcap)")
+    p.add_argument("--ignore-mac", action="append", default=[], metavar="MAC",
+                   help="MAC que se excluye del análisis (p. ej. el propio portátil al leer un .pcap); "
+                        "se puede repetir")
     p.add_argument("-o", "--output", help="Ruta del fichero JSON de salida")
     p.add_argument("--csv", help="Ruta del fichero CSV de salida")
     p.add_argument("--html", help="Informe visual (gráficas) en un fichero HTML que se abre en el navegador")
@@ -113,7 +116,7 @@ def run_live(args, stop_event=None):
     stats = {}
     if not args.no_sniff and args.time > 0:
         t0 = time.monotonic()
-        sniffer.sniff_live(iface, args.time, devices, ignore_macs=[own_mac], stop_event=stop_event,
+        sniffer.sniff_live(iface, args.time, devices, ignore_macs=[own_mac, *args.ignore_mac], stop_event=stop_event,
                            save_path=args.save_pcap, stats=stats)
         listened = round(time.monotonic() - t0)  # puede ser menor si se detuvo antes
         saved = args.save_pcap
@@ -134,7 +137,7 @@ def analyze(args, stop_event=None):
         heuristics.use_rules(args.rules)
     if args.pcap:
         stats = {}
-        devices = sniffer.sniff_pcap(args.pcap, stats=stats)
+        devices = sniffer.sniff_pcap(args.pcap, ignore_macs=args.ignore_mac, stats=stats)
         meta = {"mode": "pcap", "pcap": args.pcap, "packets": stats}
     else:
         devices, meta = run_live(args, stop_event)

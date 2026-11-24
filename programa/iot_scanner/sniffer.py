@@ -203,7 +203,20 @@ def leaks_mac(addr, mac):
 def _parse_mdns(pkt, dev):
     dev.protocols.add("mDNS")
     dns = pkt[DNS]
-    records = _dns_records(dns.an) + _dns_records(dns.ar) + _dns_records(dns.qd)
+    if dns.qr == 1:
+        records = _dns_records(dns.an) + _dns_records(dns.ar)
+    else:
+        # En una consulta, las preguntas (qd) y las respuestas ya conocidas (an) hablan de
+        # OTROS equipos: un MacBook con Spotify pregunta por _spotify-connect y no es un
+        # altavoz (en la prueba real del 2026-11-24 salía así). Solo cuenta la sección de
+        # autoridad (ns) de un sondeo: los registros que el equipo propone como suyos.
+        records = _dns_records(dns.ns)
+        # Lo que busca sí dice algo de quién pregunta (_companion-link lo buscan los Apple),
+        # pero es una pista débil: se guarda aparte
+        for q in _dns_records(dns.qd):
+            m = re.fullmatch(r"(_[\w\-]+\._(?:tcp|udp))\.local\.?", sanitize_text(getattr(q, "qname", None), 128) or "")
+            if m:
+                dev.add("mdns_queries", m.group(1))
     for rr in records:
         name = getattr(rr, "rrname", None) or getattr(rr, "qname", None)
         name = sanitize_text(name, 128)
@@ -446,7 +459,7 @@ class PassiveSniffer:
 
     def __init__(self, devices=None, ignore_macs=()):
         self.devices = devices if devices is not None else {}
-        self.ignore = {m.lower() for m in ignore_macs if m}
+        self.ignore = {m.lower().replace("-", ":") for m in ignore_macs if m}
         self.total_packets = 0
         self.by_protocol = Counter()   # paquetes de descubrimiento de otros equipos
         self._arp_ip = set()   # MAC cuya IP salió de un ARP (la fuente fiable)
@@ -474,7 +487,7 @@ class PassiveSniffer:
             return False
         if not dev.ip or is_unspecified(dev.ip):
             return True
-        return is_global_ip(dev.ip) and not is_global_ip(ip)
+        return is_global_ip(dev.ip)
 
     def handle_packet(self, pkt):
         self.total_packets += 1

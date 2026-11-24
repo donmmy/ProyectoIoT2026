@@ -95,6 +95,7 @@
       "label": "Dispositivo Apple",
       "served_ports": [7000, 62078],
       "mdns": ["_airplay._tcp", "_apple-mobdev2._tcp", "_companion-link._tcp", "_homekit._tcp"],
+      "mdns_query": ["_apple-mobdev2._tcp", "_companion-link._tcp", "_rdlink._tcp"],
       "text": "apple|iphone|ipad|macbook|imac",
       "domains": "apple\\.com|icloud\\.com"
     },

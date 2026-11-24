@@ -17,8 +17,8 @@ __pycache__/
 informe*.json
 informe*.csv
 
-# Excepción: la captura sintética de ejemplo sí se sube
-!ejemplos/*.pcap
+# Excepción: solo la captura sintética de ejemplo se sube (las reales, no)
+!ejemplos/ejemplo_lab.pcap
 
 # Cobertura de tests
 .coverage

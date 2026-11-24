@@ -31,6 +31,7 @@ class Device:
     ports_src: set = field(default_factory=set)    # puertos que sirve (servidor)
     dns_queries: set = field(default_factory=set)  # dominios que resuelve
     mdns_services: set = field(default_factory=set)  # p.ej. _googlecast._tcp
+    mdns_queries: set = field(default_factory=set)   # servicios por los que pregunta (busca, no ofrece)
     banners: set = field(default_factory=set)      # SSDP SERVER, DHCP vendor class...
     ipv6: set = field(default_factory=set)         # direcciones IPv6 (Matter/Thread usan IPv6)
     tls_sni: set = field(default_factory=set)      # servidores TLS a los que se conecta (SNI)
@@ -81,6 +82,7 @@ class Device:
             "ports_src": sorted(self.ports_src),
             "dns_queries": sorted(self.dns_queries),
             "mdns_services": sorted(self.mdns_services),
+            "mdns_queries": sorted(self.mdns_queries),
             "banners": sorted(self.banners),
             "ipv6": sorted(self.ipv6),
             "tls_sni": sorted(self.tls_sni),

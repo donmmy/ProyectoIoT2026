@@ -111,3 +111,57 @@ def test_chrome_on_windows_still_windows():
     # "Equipo Windows" salía del User-Agent de Chrome en el M-SEARCH: eso no cambia
     dev = _sniff(_msearch("08:8e:90:00:00:03"))["08:8e:90:00:00:03"]
     assert _labels(dev)[0] == "Equipo Windows"
+
+
+# --- Prueba real del 2026-11-24 (red de casa: MacBook, televisión, móviles Apple) ---
+
+MAC_AIR = "3e:00:29:00:00:01"    # MAC aleatoria, como la del MacBook de la captura
+
+
+def _mdns(src, dns):
+    return Ether(src=src, dst="01:00:5e:00:00:fb") / IP(src="192.168.1.39", dst="224.0.0.251") / \
+        UDP(sport=5353, dport=5353) / dns
+
+
+def test_mdns_query_is_not_an_announcement():
+    # Spotify y Chrome del MacBook preguntan por altavoces y Chromecast: buscar no es serlo
+    from scapy.all import DNS, DNSQR, DNSRR
+    ask = _mdns(MAC_AIR, DNS(qr=0, qd=[DNSQR(qname="_spotify-connect._tcp.local.", qtype="PTR"),
+                                       DNSQR(qname="_googlecast._tcp.local.", qtype="PTR")],
+                             an=DNSRR(rrname="_googlecast._tcp.local.", type="PTR",
+                                      rdata="Tele-Salon._googlecast._tcp.local.")))
+    dev = _sniff(ask)[MAC_AIR]
+    assert "mDNS" in dev.protocols
+    assert not dev.mdns_services
+    assert not dev.labels
+
+
+def test_mdns_probe_counts_its_own_records():
+    # Al anunciarse, el equipo sondea con sus registros propuestos en la sección de autoridad
+    from scapy.all import DNS, DNSQR, DNSRR
+    probe = _mdns(MAC_AIR, DNS(qr=0, qd=DNSQR(qname="Mac._companion-link._tcp.local.", qtype="ALL"),
+                               ns=DNSRR(rrname="Mac._companion-link._tcp.local.", type="SRV")))
+    assert "_companion-link._tcp" in _sniff(probe)[MAC_AIR].mdns_services
+
+
+def test_macbook_sharing_files_is_apple_not_nas():
+    # El Mac con compartición de archivos anuncia _smb y _afpovertcp (NAS, 5 puntos) y su
+    # modelo exacto en el TXT de mDNS: el modelo desempata a favor de Apple
+    d = Device(mac=MAC_AIR, vendor="MAC aleatoria/privada", hostname="MacBook-Air-de-Prueba",
+               mdns_services={"_companion-link._tcp", "_smb._tcp", "_afpovertcp._tcp"},
+               models={"MacBookAir10,1"})
+    best = heuristics.classify(d)[0]
+    assert best["label"] == "Dispositivo Apple"
+    assert "modelo 'MacBook' (+3)" in best["evidence"]
+
+
+def test_apple_query_is_a_weak_hint():
+    # Un iPhone que solo busca _companion-link y _rdlink: pista débil de Apple, no "anuncia"
+    from scapy.all import DNS, DNSQR
+    ask = _mdns(MAC_AIR, DNS(qr=0, qd=[DNSQR(qname="_companion-link._tcp.local.", qtype="PTR"),
+                                       DNSQR(qname="_rdlink._tcp.local.", qtype="PTR")]))
+    dev = _sniff(ask)[MAC_AIR]
+    assert dev.mdns_queries == {"_companion-link._tcp", "_rdlink._tcp"} and not dev.mdns_services
+    best = dev.labels[0]
+    assert best["label"] == "Dispositivo Apple" and best["confidence"] == "baja"
+    assert best["evidence"] == ["pregunta por _companion-link._tcp, _rdlink._tcp (+1)"]

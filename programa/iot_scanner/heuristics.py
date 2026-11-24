@@ -54,6 +54,7 @@ class Rule:
     served_ports: set = field(default_factory=set)   # el dispositivo ofrece el servicio
     client_ports: set = field(default_factory=set)   # el dispositivo se conecta a ese puerto
     mdns: set = field(default_factory=set)           # servicios mDNS anunciados
+    mdns_query: set = field(default_factory=set)     # servicios mDNS por los que pregunta (pista débil)
     text: str | None = None      # regex sobre hostname, banners y fabricante
     domains: str | None = None   # regex sobre consultas DNS y SNI de TLS
     wsd: set = field(default_factory=set)            # tipos WS-Discovery anunciados
@@ -75,7 +76,7 @@ class Rule:
 # ----------------------------------------------------------------------
 
 _PORT_FIELDS = ("served_ports", "client_ports")
-_NAME_FIELDS = ("mdns", "wsd", "upnp", "dhcp_fp", "ja3")
+_NAME_FIELDS = ("mdns", "mdns_query", "wsd", "upnp", "dhcp_fp", "ja3")
 _REGEX_FIELDS = ("text", "domains")
 _RULE_FIELDS = {"label", *_PORT_FIELDS, *_NAME_FIELDS, *_REGEX_FIELDS}
 
@@ -178,6 +179,10 @@ def evaluate_rule(rule, dev):
         evidence.append((f"conecta a puerto {p}", port_weight(p)))
     for s in sorted(rule.mdns & dev.mdns_services):
         evidence.append((f"anuncia {s}", mdns_weight(s)))
+    # Buscar un servicio no es ofrecerlo: todas las búsquedas juntas son una pista débil
+    asked = sorted(rule.mdns_query & dev.mdns_queries)
+    if asked:
+        evidence.append((f"pregunta por {', '.join(asked)}", WEIGHT_WEAK))
     # El tipo WS-Discovery lo declara el propio dispositivo y es muy específico
     for t in sorted(rule.wsd & dev.wsd_types):
         evidence.append((f"WS-Discovery {t}", WEIGHT_STRONG))
@@ -197,9 +202,15 @@ def evaluate_rule(rule, dev):
     if rule._text_re:
         # Lo que el dispositivo dice de sí mismo (hostname, banners) pesa más que el
         # fabricante de la tarjeta de red: el fabricante no dice el tipo de dispositivo
-        own = " | ".join(filter(None, [dev.hostname, *sorted(dev.models), *sorted(dev.banners)]))
-        m = rule._text_re.search(own)
-        if m:
+        # El modelo que anuncia el propio equipo (TXT de mDNS: "MacBookAir10,1") es lo más
+        # específico que dice de sí mismo y pesa como fuerte; hostname y banners, medio.
+        # Solo cuenta la mejor de las tres pistas de texto
+        own = " | ".join(filter(None, [dev.hostname, *sorted(dev.banners)]))
+        m_model = rule._text_re.search(" | ".join(sorted(dev.models)))
+        m = None if m_model else rule._text_re.search(own)
+        if m_model:
+            evidence.append((f"modelo '{m_model.group(0)}'", WEIGHT_STRONG))
+        elif m:
             evidence.append((f"texto '{m.group(0)}'", WEIGHT_MEDIUM))
         else:
             m = rule._text_re.search(dev.vendor or "")

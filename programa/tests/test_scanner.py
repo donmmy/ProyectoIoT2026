@@ -535,11 +535,14 @@ def test_txt_format_version_is_not_firmware():
     assert not printer.firmware                              # txtvers=1 no es firmware
 
 
-def test_txt_model_counts_as_own_text():
+def test_txt_model_counts_as_strong_own_text():
+    # El modelo que anuncia el propio equipo pesa más que un hostname (+3 frente a +2)
     d = Device(mac="aa", vendor="desconocido", models={"Chromecast Ultra"})
     best = heuristics.classify(d)[0]
     assert best["label"] == "Chromecast / Smart TV"
-    assert "texto 'Chromecast' (+2)" in best["evidence"]
+    assert "modelo 'Chromecast' (+3)" in best["evidence"]
+    d = Device(mac="bb", vendor="desconocido", hostname="Chromecast-Salon")
+    assert "texto 'Chromecast' (+2)" in heuristics.classify(d)[0]["evidence"]
 
 
 def test_txt_hostile_and_malformed():
@@ -565,3 +568,13 @@ def test_anonymize_drops_identifying_txt(devices):
     assert "version=2024.6.1" in sensor.mdns_txt
     assert not any(t.startswith(("mac=", "friendly_name=")) for t in sensor.mdns_txt)
     assert cast.models == {"Chromecast"} and sensor.firmware == {"2024.6.1"}   # lo técnico se queda
+
+
+def test_ignore_mac_excludes_own_laptop_when_reading_pcap(tmp_path):
+    from scapy.all import wrpcap
+    from iot_scanner import sniffer
+    pcap = tmp_path / "c.pcap"
+    wrpcap(str(pcap), lab.lab_packets())
+    assert lab.CAM in sniffer.sniff_pcap(str(pcap))
+    devs = sniffer.sniff_pcap(str(pcap), ignore_macs=[lab.CAM.upper().replace(":", "-")])
+    assert lab.CAM not in devs and lab.CAST in devs
