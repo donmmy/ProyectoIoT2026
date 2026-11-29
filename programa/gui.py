@@ -304,12 +304,21 @@ class ScannerApp(ttk.Frame):
         # CVE: aparte de las alertas (hipótesis sobre el modelo, no un hecho observado)
         cve_tab = ttk.Frame(self.tabs)
         self.tabs.add(cve_tab, text="CVE")
+        cve_pane = ttk.PanedWindow(cve_tab, orient="vertical")
+        cve_pane.pack(fill="both", expand=True)
+        cve_frame = ttk.Frame(cve_pane)
         self.cve_tree = self._make_tree(
-            cve_tab, ("id", "cvss", "kev", "cert", "dev", "prod", "desc"),
+            cve_frame, ("id", "cvss", "kev", "cert", "dev", "prod", "desc"),
             ("CVE", "CVSS", "KEV", "Certeza", "Dispositivo", "Producto", "Descripción"),
             (130, 50, 45, 110, 120, 150, 500))
         self.cve_tree.tag_configure("kev", background=SEVERITY_COLORS["ALTA"])
         self.cve_tree.tag_configure("guess", foreground="#777")   # nivel fabricante: suposición
+        self.cve_tree.bind("<<TreeviewSelect>>", self._on_cve_select)
+        cve_pane.add(cve_frame, weight=3)
+        # Una celda de Treeview no ajusta el texto: la descripción entera va aquí debajo
+        self.cve_detail = tk.Text(cve_pane, height=6, wrap="word", font=("Consolas", 9), state="disabled")
+        cve_pane.add(self.cve_detail, weight=2)
+        self._cves = {}
 
         # Resumen y registro
         self.summary_text = self._make_text_tab("Resumen")
@@ -501,8 +510,9 @@ class ScannerApp(ttk.Frame):
     def _clear_results(self):
         for t in (self.tree, self.alerts, self.cve_tree):
             t.delete(*t.get_children())
-        for t in (self.detail, self.summary_text, self.log):
+        for t in (self.detail, self.cve_detail, self.summary_text, self.log):
             self._set_text(t, "")
+        self._cves = {}
 
     def show_results(self, devices, summary):
         risk_by_mac = {r["mac"]: r["level"] for r in summary.get("risk", [])}
@@ -541,11 +551,15 @@ class ScannerApp(ttk.Frame):
         self.tabs.tab(1, text=f"Alertas ({len(summary['alerts'])})")
 
         self.cve_tree.delete(*self.cve_tree.get_children())
+        self._cves = {}
         for c in summary.get("cves", []):
             tags = ("kev",) if c["kev"] else ("guess",) if c["certainty"] == "fabricante" else ()
-            self.cve_tree.insert("", "end", tags=tags, values=(
+            iid = self.cve_tree.insert("", "end", tags=tags, values=(
                 c["id"], "-" if c["cvss"] is None else c["cvss"], "sí" if c["kev"] else "",
                 report.certainty_label(c["certainty"]), c["device"], c["product"], c["summary"]))
+            self._cves[iid] = c
+        self._set_text(self.cve_detail, "Selecciona un CVE para ver su descripción completa."
+                       if self._cves else "")
         searched = "cve_search" in summary
         self.tabs.tab(2, text=f"CVE ({len(summary.get('cves', []))})" if searched else "CVE (no buscados)")
 
@@ -587,6 +601,18 @@ class ScannerApp(ttk.Frame):
             lines += ["", "CVE conocidos: no buscados (marca «Buscar CVE conocidos»)"]
         lines += ["", "La identificación es heurística: es una hipótesis para el analista, no un veredicto."]
         return "\n".join(lines)
+
+    def _on_cve_select(self, _event=None):
+        sel = self.cve_tree.selection()
+        c = self._cves.get(sel[0]) if sel else None
+        if not c:
+            return
+        cvss = "-" if c["cvss"] is None else c["cvss"]
+        lines = [f"{c['id']}  ·  CVSS {cvss}  ·  {report.certainty_label(c['certainty'])}"
+                 + ("  ·  en CISA KEV (explotado activamente)" if c["kev"] else ""),
+                 f"Dispositivo: {c['device']}    Producto: {c['product']}", "", c["summary"] or "(sin descripción)",
+                 "", f"https://nvd.nist.gov/vuln/detail/{c['id']}"]
+        self._set_text(self.cve_detail, "\n".join(lines))
 
     def _on_select(self, _event=None):
         sel = self.tree.selection()

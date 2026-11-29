@@ -61,7 +61,7 @@ MAX_RESPONSE_BYTES = 32 * 1024 * 1024   # KEV ocupa ~2 MB; un tope evita respues
 NVD_PAUSE = 6.0        # sin clave: 5 peticiones / 30 s
 NVD_PAUSE_KEY = 0.6    # con clave: 50 peticiones / 30 s
 CVES_PER_PAGE = 200
-SUMMARY_CHARS = 160
+SUMMARY_CHARS = 1000   # descripción entera de NVD (rara vez pasa de unos cientos); tope por seguridad
 
 # Software reconocible por su servicio mDNS: (fabricante, producto) en CPE.
 # Su versión (TXT version=) es la del software, así que sirve para el rango.

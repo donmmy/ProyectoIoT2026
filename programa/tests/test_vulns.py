@@ -208,10 +208,17 @@ def test_kev_in_range_becomes_alert_and_reaches_reports(devices, tmp_path, capsy
         sorted(c["id"] for d in devices.values() for c in d.cves)
 
 
-def test_summary_is_sanitized_and_short(devices):
+def test_summary_is_sanitized_and_complete(devices):
+    # La descripción sale entera (la GUI la muestra completa), sin caracteres de control
     vulns.lookup_all(devices, _client(FakeInternet()))
     text = devices["printer"].cves[0]["summary"]
-    assert "\x07" not in text and len(text) == vulns.SUMMARY_CHARS
+    assert "\x07" not in text and text == "Fake  bug " + "x" * 300   # el carácter de control pasa a espacio
+
+
+def test_huge_summary_is_capped():
+    cve = {"descriptions": [{"lang": "en", "value": "y" * 5000}]}
+    text = vulns._summary(cve)
+    assert len(text) == vulns.SUMMARY_CHARS and text.endswith("…")
 
 
 def test_cache_avoids_downloading_again(devices, tmp_path):

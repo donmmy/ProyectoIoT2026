@@ -160,3 +160,26 @@ def test_row_name_prefers_hostname_then_vendor():
     assert gui.row_name(Device(mac="b", vendor="Intel Corporate"), "10.0.0.3") == "Intel Corporate"
     assert gui.row_name(Device(mac="c"), "10.0.0.4") == "10.0.0.4"                 # desconocido
     assert gui.row_name(Device(mac="d", vendor="MAC aleatoria"), "fe80::1") == "fe80::1"
+
+
+def test_cve_tab_shows_full_description(pcap):
+    try:
+        root = gui.tk.Tk()
+    except gui.tk.TclError:
+        pytest.skip("sin pantalla disponible")
+    root.withdraw()
+    try:
+        app = gui.ScannerApp(root)
+        devices, summary = gui.run_analysis(gui.build_argv("pcap", pcap=pcap))
+        long_text = "Desbordamiento en el servicio RTSP " * 12      # más de lo que cabe en la celda
+        summary["cves"] = [{"id": "CVE-2021-36260", "cvss": 9.8, "kev": True, "certainty": "modelo",
+                            "device": "192.168.1.10", "product": "hikvision ds-2cd", "summary": long_text}]
+        app.show_results(devices, summary)
+        (row,) = app.cve_tree.get_children()
+        app.cve_tree.selection_set(row)
+        app._on_cve_select()
+        detail = app.cve_detail.get("1.0", "end")
+        assert long_text.strip() in detail and "CISA KEV" in detail
+        assert "https://nvd.nist.gov/vuln/detail/CVE-2021-36260" in detail
+    finally:
+        root.destroy()
