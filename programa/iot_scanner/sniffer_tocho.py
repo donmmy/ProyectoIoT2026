@@ -6,34 +6,51 @@ Sin red: por defecto captura en vivo en TODAS las interfaces (incluida la de
 loopback), así que ve tráfico aunque no estés conectado a ninguna WiFi/LAN. Con
 --pcap lee los paquetes de una captura guardada, sin tocar la red.
 
+Modo monitor (--monitor, SOLO Linux): pone la interfaz WiFi a escuchar las tramas
+802.11 de TODAS las redes del aire, sin asociarse a ninguna. Necesita Linux con un
+chip que soporte monitor (p. ej. tras `airmon-ng start wlan0`). NO funciona en
+Windows (Npcap da solo modo managed) ni en WSL (no ve la tarjeta WiFi física).
+
     python iot_scanner/sniffer_tocho.py                 # todas las interfaces (necesita admin)
     python iot_scanner/sniffer_tocho.py -i eth0          # una interfaz concreta
     python iot_scanner/sniffer_tocho.py --pcap captura.pcap   # offline, sin red ni admin
+    sudo python3 iot_scanner/sniffer_tocho.py -i wlan0mon -m  # modo monitor (Linux)
 """
 
 import argparse
 
-from scapy.all import get_if_list, sniff
+from scapy.all import Dot11, Dot11Beacon, Dot11Elt, get_if_list, sniff
+
+
+def describe(packet):
+    """Línea para cada paquete; a los beacon 802.11 les saca la red (SSID/BSSID)."""
+    if packet.haslayer(Dot11Beacon):
+        ssid = packet[Dot11Elt].info.decode(errors="ignore") if packet.haslayer(Dot11Elt) else ""
+        return f"[AP] {packet[Dot11].addr2}  SSID={ssid or '<oculto>'}"
+    return packet.summary()
 
 
 def packet_handler(packet):
-    # Print the summary of each packet to the console
-    print(packet.summary())
+    print(describe(packet))
 
 
-def sniff_all(iface=None, pcap=None, prn=packet_handler):
+def sniff_all(iface=None, pcap=None, monitor=False, prn=packet_handler):
     """Lee un .pcap (offline) o captura en vivo; sin interfaz, en todas a la vez."""
     if pcap:
         return sniff(prn=prn, offline=pcap, store=False)
-    return sniff(prn=prn, iface=iface or get_if_list(), store=False)
+    return sniff(prn=prn, iface=iface or get_if_list(), monitor=monitor, store=False)
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Sniffer simple: resume cada paquete capturado")
     p.add_argument("--pcap", help="Lee los paquetes de un .pcap (offline, no necesita red)")
     p.add_argument("-i", "--iface", help="Captura solo en esta interfaz (por defecto: todas)")
+    p.add_argument("-m", "--monitor", action="store_true",
+                   help="Modo monitor 802.11: todas las redes del aire, sin conectarse (solo Linux)")
     args = p.parse_args(argv)
-    sniff_all(iface=args.iface, pcap=args.pcap)
+    if args.monitor and not args.iface:
+        p.error("--monitor necesita la interfaz WiFi en -i (p. ej. -i wlan0mon)")
+    sniff_all(iface=args.iface, pcap=args.pcap, monitor=args.monitor)
 
 
 if __name__ == "__main__":

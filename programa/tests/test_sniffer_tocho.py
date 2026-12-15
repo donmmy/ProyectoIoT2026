@@ -1,4 +1,18 @@
+import pytest
+from scapy.all import Dot11, Dot11Beacon, Dot11Elt, RadioTap
+
 from iot_scanner import sniffer_tocho
+
+
+def test_describe_beacon_shows_network():
+    pkt = RadioTap() / Dot11(addr2="aa:bb:cc:dd:ee:ff") / Dot11Beacon() / Dot11Elt(ID=0, info=b"MiRed")
+    out = sniffer_tocho.describe(pkt)
+    assert "aa:bb:cc:dd:ee:ff" in out and "MiRed" in out
+
+
+def test_monitor_without_iface_fails():
+    with pytest.raises(SystemExit):
+        sniffer_tocho.main(["-m"])
 
 
 def test_pcap_reads_offline(monkeypatch):
