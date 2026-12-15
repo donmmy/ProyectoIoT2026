@@ -398,6 +398,7 @@ Cómo leerlo: cada frase va en su propia línea. Las líneas naranjas que empiez
 - **¿Qué hiciste tú y qué la IA?** Yo: la pregunta y las hipótesis (la IA las reformuló para que se pudieran medir), el alcance, la red, las capturas, saber qué equipo es cada uno, decidir y aprobar cada cambio, y la exposición. La IA: el código, las reglas, las pruebas, la primera interpretación de las capturas, las soluciones a los fallos que encontró el tráfico real, la idea de descartar la localización por señal y la redacción de toda la documentación: memorias, paper, diapositivas y este guion, que yo revisé.
 - **¿Cómo sabes que el código de la IA es correcto?** Por lo que es independiente de ella: el tráfico real, Wireshark y mi conocimiento de la red. Las pruebas sintéticas no bastan porque la IA escribió también el tráfico de prueba.
 - **¿Dónde se equivocó la IA?** Supuso qué equipo era la televisión en un informe anonimizado y afirmó que el MacBook compartía archivos cuando solo los buscaba. Los dos los detecté yo.
+- **¿Las charlas las analizaste tú o la IA?** La IA hizo un primer resumen a partir de resúmenes de internet. Yo vi los vídeos y lo edité: dejé lo que entendí y estaba en las charlas, y borré lo que no entendía o recordaba vagamente. Por eso en la presentación solo cito tres ideas: Pyle, que los equipos revelan más al arrancar; Fried, usar Wireshark como referencia; e Iliushin, la huella TLS JA3.
 
 ## Antes de presentar
 
