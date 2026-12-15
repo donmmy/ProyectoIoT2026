@@ -235,7 +235,7 @@ La herramienta no usa ningún modelo de IA al ejecutarse: clasifica con reglas l
 | Montar la red, capturar y conocer qué equipo es cada uno | La medición de tiempos sobre las capturas |
 | Detectar que el MacBook estaba apagado y corregir suposiciones de la IA | La primera interpretación de las capturas |
 | Reformular el caso de uso hacia la auditoría sin aviso | La redacción de toda la documentación: memorias, este paper, README y documentos técnicos |
-| La lectura y el primer análisis de las seis charlas (1ª entrega) | Profundizar en las charlas a partir de ese análisis del autor |
+| Ver las seis charlas y editar el análisis: quedarse solo con lo que entendió y comprobó en los vídeos, y borrar lo dudoso (1ª entrega) | El primer resumen de las charlas, a partir de resúmenes de internet |
 | La exposición oral y su defensa | El guion y las diapositivas, como borrador |
 
 ### Verificación aplicada
@@ -251,7 +251,7 @@ La herramienta no usa ningún modelo de IA al ejecutarse: clasifica con reglas l
 
 ### Registro de uso
 
-Adjunto en el repositorio: `docs/AI_USAGE.md` (28 entradas con fecha, asistente, parte del trabajo y prompt) y `docs/AGENT.md` (decisiones y sesiones). Los commits hechos con IA llevan la línea `Co-Authored-By`.
+Adjunto en el repositorio: `docs/AI_USAGE.md` (29 entradas con fecha, asistente, parte del trabajo y prompt) y `docs/AGENT.md` (decisiones y sesiones). Los commits hechos con IA llevan la línea `Co-Authored-By`.
 
 ## Referencias
 

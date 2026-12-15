@@ -12,6 +12,7 @@ guion, diapositivas, README, `programa_codigos.md`, `THREAT_MODEL.md` y `AGENT.m
 | Fecha | Asistente | Parte | Qué se generó / revisó |
 |---|---|---|---|
 | Antes del 2026-10-18 (fecha exacta sin registrar) | Claude | `net_device_scanner.py` v0 | Prototipo con ARP scan + sniffer básico, **generado por Claude a partir del PDF de planteamiento**. El autor solo aportó el PDF y lo revisó por encima; no hubo revisión línea a línea. Esa revisión se ha hecho después, hito a hito (ver `programa_codigos.md`). |
+| Antes del 2026-10-18 (fecha exacta sin registrar) | Claude | Análisis de las charlas (1ª entrega) | Resumen de las seis charlas a partir de resúmenes de internet. El autor vio los vídeos y lo editó: dejó lo que entendió y estaba en las charlas y borró lo que no entendía o recordaba vagamente. El texto exacto del prompt no se conserva. |
 | 2026-10-18 | Claude (Claude Code) | Hitos 1–4 | Refactor en el paquete `iot_scanner/` (discovery, sniffer, heuristics, report), CLI nueva, tests con tráfico sintético, README. |
 | 2026-10-21 | Claude (Claude Code) | Ampliación Hito 2 | Extractores NTP y TLS SNI, soporte IPv6, reglas Matter/Thread, tests y tráfico sintético nuevos. Revisado con el autor junto a `programa_codigos.md`. |
 | 2026-10-25 | Claude | Memoria de la entrega intermedia | Redacción de la memoria a partir del repositorio y de los hitos 1-4. El texto exacto del prompt no se conserva. Revisada por el autor. |
