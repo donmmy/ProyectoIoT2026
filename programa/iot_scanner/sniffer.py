@@ -588,7 +588,7 @@ def _stop_capture(capture):
 
 
 def sniff_live(iface, seconds, devices=None, ignore_macs=(), stop_event=None, save_path=None,
-               stats=None):
+               stats=None, verbose_packets=False):
     """
     Captura en vivo durante `seconds` segundos.
 
@@ -613,6 +613,8 @@ def sniff_live(iface, seconds, devices=None, ignore_macs=(), stop_event=None, sa
     def handle(pkt):
         if writer is not None:      # primero se guarda, como lo vería Wireshark
             writer.write(pkt)
+        if verbose_packets:
+            log.info("%s", pkt.summary())
         s.handle_packet(pkt)
     # AsyncSniffer no admite timeout: el plazo lo controla este bucle
     capture = AsyncSniffer(iface=iface, prn=handle, store=False)

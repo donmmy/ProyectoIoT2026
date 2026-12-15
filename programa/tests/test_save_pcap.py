@@ -70,7 +70,8 @@ def test_cli_rejects_save_without_live_listening(argv):
 def test_cli_passes_path_and_meta(monkeypatch, tmp_path):
     seen = {}
 
-    def fake_sniff_live(iface, seconds, devices, ignore_macs=(), stop_event=None, save_path=None, stats=None):
+    def fake_sniff_live(iface, seconds, devices, ignore_macs=(), stop_event=None, save_path=None, stats=None,
+                        verbose_packets=False):
         seen["save_path"] = save_path
         return devices
     monkeypatch.setattr(cli.sniffer, "sniff_live", fake_sniff_live)

@@ -76,6 +76,8 @@ def parse_args(argv=None):
                    help=f"Carpeta de la caché de CVE (default {vulns.CACHE_DIR})")
     p.add_argument("--log", help="Guarda un registro detallado (DEBUG) en este fichero")
     p.add_argument("-v", "--verbose", action="store_true", help="Muestra también los mensajes de depuración")
+    p.add_argument("--raw-packets", action="store_true",
+                   help="Imprime el resumen de cada paquete capturado (como sniffer_tocho)")
     p.add_argument("--list-ifaces", action="store_true", help="Lista las interfaces disponibles y sale")
     args = p.parse_args(argv)
     if args.time < 0 or args.arp_timeout < 1 or not 0 <= args.arp_interval <= 1:
@@ -117,7 +119,8 @@ def run_live(args, stop_event=None):
     if not args.no_sniff and args.time > 0:
         t0 = time.monotonic()
         sniffer.sniff_live(iface, args.time, devices, ignore_macs=[own_mac, *args.ignore_mac], stop_event=stop_event,
-                           save_path=args.save_pcap, stats=stats)
+                           save_path=args.save_pcap, stats=stats,
+                           verbose_packets=getattr(args, "raw_packets", False))
         listened = round(time.monotonic() - t0)  # puede ser menor si se detuvo antes
         saved = args.save_pcap
     elif args.save_pcap:

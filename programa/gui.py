@@ -86,7 +86,7 @@ def list_interfaces():
 
 
 def build_argv(mode, iface=None, network=None, seconds=30, arp_timeout=3, pcap=None, cve=False,
-               save_pcap=None):
+               save_pcap=None, raw_packets=False):
     """Traduce las opciones de la ventana a argumentos de la CLI."""
     argv = ["-t", str(int(seconds)), "--arp-timeout", str(int(arp_timeout))]
     if cve:
@@ -105,6 +105,8 @@ def build_argv(mode, iface=None, network=None, seconds=30, arp_timeout=3, pcap=N
         argv.append("--no-sniff")
     if save_pcap and mode != "arp-only":     # solo hay paquetes que guardar si se escucha
         argv += ["--save-pcap", save_pcap]
+    if raw_packets and mode != "arp-only":   # solo hay paquetes que mostrar si se escucha
+        argv.append("--raw-packets")
     return argv
 
 
@@ -183,6 +185,7 @@ class ScannerApp(ttk.Frame):
         self.anonymize = tk.BooleanVar(value=False)
         self.cve = tk.BooleanVar(value=False)
         self.save_pcap = tk.BooleanVar(value=False)
+        self.raw_packets = tk.BooleanVar(value=False)
         self.filter_text = tk.StringVar()
         self._all_rows = []   # (mac, carpeta) de cada fila, para el filtro
         self._groups = {}     # carpeta -> {"label", "total"}
@@ -255,6 +258,10 @@ class ScannerApp(ttk.Frame):
             box, text="Guardar la captura en un .pcap (para Wireshark o repetir el análisis; lleva datos sensibles)",
             variable=self.save_pcap)
         self.save_pcap_box.grid(row=6, column=0, columnspan=7, sticky="w")
+        self.raw_packets_box = ttk.Checkbutton(
+            box, text="Mostrar cada paquete en bruto en el Registro (diagnóstico; puede llenar mucho)",
+            variable=self.raw_packets)
+        self.raw_packets_box.grid(row=7, column=0, columnspan=7, sticky="w")
 
         self.admin_note = ttk.Label(box, foreground="#a15c00")
         self.admin_note.grid(row=4, column=0, columnspan=7, sticky="w", pady=(4, 0))
@@ -379,8 +386,10 @@ class ScannerApp(ttk.Frame):
             self.arp_box.configure(state="disabled")
         self.pcap.configure(state="disabled" if live else "normal")
         self.pcap_btn.configure(state="disabled" if live else "normal")
-        # Solo se puede guardar lo que se escucha en vivo
-        self.save_pcap_box.configure(state="normal" if mode in ("arp+sniff", "sniff-only") else "disabled")
+        # Solo se puede guardar/mostrar lo que se escucha en vivo
+        live_listen = "normal" if mode in ("arp+sniff", "sniff-only") else "disabled"
+        self.save_pcap_box.configure(state=live_listen)
+        self.raw_packets_box.configure(state=live_listen)
 
         if live and not npcap_ok():
             self.admin_note.configure(text="⚠ No se detecta Npcap: instálalo desde https://npcap.com para "
@@ -417,7 +426,7 @@ class ScannerApp(ttk.Frame):
                     return
             argv = build_argv(mode, self._selected_iface(), self.network.get().strip() or None,
                               self.seconds.get(), self.arp_timeout.get(), self.pcap.get().strip() or None,
-                              cve=self.cve.get(), save_pcap=save_path)
+                              cve=self.cve.get(), save_pcap=save_path, raw_packets=self.raw_packets.get())
         except (ValueError, tk.TclError) as e:
             messagebox.showerror("Opciones no válidas", str(e) or "Revisa los números introducidos.")
             return
