@@ -1,0 +1,17 @@
+<section id="limitaciones" class="dark">
+<p class="eyebrow">Limitaciones y validez</p>
+<h2>Qué se puede y qué no se puede generalizar</h2>
+<div class="two">
+<div><h3>Limitaciones</h3><ul class="list" style="margin-top:24px">
+<li>Diez equipos y una red: sin exactitud con sentido</li>
+<li>Pesos sin calibrar: los propuso la IA, los aprobé yo</li>
+<li>Sin captura del unicast (portátil como punto de acceso)</li>
+<li>Una sola captura larga</li>
+<li>Tres equipos mudos sin saber qué son</li></ul></div>
+<div><h3>Validez</h3><ul class="list" style="margin-top:24px">
+<li><b>Interna, buena:</b> 220 pruebas, 156/156 con Wireshark, un test por fallo real</li>
+<li><b>Externa, baja:</b> los tiempos son de mi red</li>
+<li><b>Generalizable:</b> la ventana manda, la confianza baja no es fiable, sin unicast no hay exposición</li></ul></div>
+</div>
+<aside>Limitaciones. Diez equipos y una red no permiten calcular una exactitud con sentido; la herramienta evaluate.py está lista, pero sin una verdad completa no la he aplicado. Los pesos no están calibrados: los propuso la IA y los aprobé yo. No capturé el unicast, que era el contraste directo de H2. Hay una sola captura larga, y tres equipos que no hablaron. Por eso, la validez interna del instrumento es buena: 220 pruebas, 156 de 156 con Wireshark y una prueba por cada fallo real. La externa es baja: mis tiempos no se generalizan. Lo que sí se generaliza es cualitativo: la ventana manda, la confianza baja no es fiable y sin unicast no se ve la exposición. (50 s)</aside>
+</section>

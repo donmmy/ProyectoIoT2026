@@ -1,0 +1,13 @@
+<section id="problemas">
+<p class="eyebrow">Problemas y soluciones</p>
+<h2>El tráfico real encontró cuatro fallos</h2>
+<table class="weights" style="font-size:28px">
+<tr><th>Problema</th><th>Causa</th><th>Solución</th></tr>
+<tr><td>Router con la IP de un servidor de internet</td><td>Reenvía con su propia MAC</td><td>Manda la IP de ARP; si no, la privada</td></tr>
+<tr><td>7 portátiles como «UPnP»</td><td>Contaba a quien busca por SSDP</td><td>Solo cuenta quien sirve UPnP</td></tr>
+<tr class="hl"><td>MacBook como NAS o altavoz</td><td>Leía preguntas mDNS como anuncios</td><td>Solo respuestas; preguntas, pista débil</td></tr>
+<tr><td>Mi portátil como un equipo más</td><td>En un .pcap no se sabe cuál es</td><td>Opción --ignore-mac</td></tr>
+</table>
+<p class="note">Ninguna prueba sintética los vio: la IA escribió el código y el tráfico de prueba. Cada fallo tiene ahora su prueba de regresión.</p>
+<aside>Las capturas reales encontraron cuatro fallos que las pruebas sintéticas no veían. El router aparecía con la IP de un servidor de internet, porque reenvía ese tráfico con su MAC: ahora manda la IP de ARP. Siete portátiles salían como UPnP porque contaba a quien busca por SSDP, no a quien sirve. El más importante: leía las preguntas mDNS del Mac como si fueran servicios que anuncia, y por eso salía como NAS o altavoz. Y mi propio portátil aparecía al analizar un pcap, de ahí la opción ignore-mac. ¿Por qué no lo vieron las pruebas? Porque la IA escribió el código y también el tráfico de prueba, y compartían las mismas suposiciones. Cada fallo tiene ahora su prueba de regresión. (50 s)</aside>
+</section>

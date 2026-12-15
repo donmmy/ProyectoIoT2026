@@ -9,5 +9,5 @@
 <li>Todo el TCP era portátil ↔ router: <b>ningún unicast de un IoT</b></li>
 </ul></div>
 </div>
-<aside>Para validarlo analicé el mismo fichero con mi escáner y con Wireshark: coinciden los 156 dispositivos. Y todo el TCP era entre mi portátil y el router: ni un paquete unicast de un IoT. Primera evidencia de H2. (35 s)</aside>
+<aside>Primero validé el instrumento. Con tráfico sintético, los seis equipos simulados se identifican con uno o dos paquetes y las quince reglas se disparan; pero eso solo prueba que el código hace lo diseñado, porque la IA escribió las reglas y el tráfico. La validación independiente es Wireshark: analicé el mismo fichero de una Wi-Fi de la universidad con las dos herramientas y coinciden los 156 dispositivos, y los 23 que mandan TXT de mDNS. SSDP tenía 192 mensajes, todos búsquedas: buscar no es anunciarse. Y todo el TCP era entre mi portátil y el router: ni un paquete unicast de un IoT. Es la primera evidencia de H2. (45 s)</aside>
 </section>

@@ -1,0 +1,13 @@
+<section id="reglas">
+<p class="eyebrow">Clasificación y exposición</p>
+<h2>Cada evidencia suma puntos</h2>
+<table class="weights" style="font-size:28px">
+<tr><th>Peso</th><th>Ejemplos de evidencia</th></tr>
+<tr class="hl"><td style="white-space:nowrap">Fuerte · 3</td><td>Servicio mDNS propio, modelo anunciado, huella DHCP o JA3, dominio de su nube, UPnP servido, puerto propietario</td></tr>
+<tr><td>Media · 2</td><td>Texto en el nombre (p. ej. «tv»), servicio mDNS común como _airplay, puerto corriente</td></tr>
+<tr><td>Débil · 1</td><td>Fabricante por OUI, preguntas mDNS, puerto genérico como 80 o 443</td></tr>
+</table>
+<div class="levels"><span class="pill">baja · 1–2</span><span class="pill">media · 3–4</span><span class="pill high">alta · 5 o más</span></div>
+<p class="note">15 reglas en rules.json · alertas por Telnet, RTSP, MQTT sin TLS y UPnP IGD · CVE opcional en NVD y CISA KEV</p>
+<aside>Las reglas están en un JSON que el auditor puede leer y editar: quince tipos de dispositivo. Cada evidencia pesa tres si es fuerte, como un modelo anunciado o el dominio de su nube; dos si es media, como la palabra «tv» en el nombre; y uno si es débil, como el fabricante o una pregunta mDNS. La suma da la confianza: uno o dos, baja; tres o cuatro, media; cinco o más, alta. Así cada etiqueta lleva sus evidencias. Para la exposición, si veo un puerto sensible servido salta una alerta, y con la opción de CVE consulto el modelo en NVD y en el catálogo KEV de CISA. (45 s)</aside>
+</section>

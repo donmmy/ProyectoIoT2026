@@ -1,0 +1,15 @@
+<section id="senales">
+<p class="eyebrow">Qué escucha el sniffer</p>
+<h2>Lo que cada equipo cuenta de sí mismo</h2>
+<div class="cards">
+<div class="card rise" style="--i:0"><h3>ARP</h3><p class="body">MAC e IP; fabricante por el OUI de la MAC</p></div>
+<div class="card rise" style="--i:1"><h3>DHCP</h3><p class="body">Nombre del equipo y huella de la opción 55</p></div>
+<div class="card key rise" style="--i:2"><h3>mDNS</h3><p class="body">Servicios y TXT con modelo y firmware</p></div>
+<div class="card rise" style="--i:3"><h3>SSDP</h3><p class="body">Tipo UPnP, solo si lo sirve</p></div>
+<div class="card rise" style="--i:4"><h3>DNS y TLS</h3><p class="body">Dominios de su nube, SNI y huella JA3</p></div>
+<div class="card rise" style="--i:5"><h3>WS-Discovery</h3><p class="body">Cámaras e impresoras ONVIF</p></div>
+<div class="card rise" style="--i:6"><h3>IPv6 y NTP</h3><p class="body">Más direcciones del mismo equipo</p></div>
+<div class="card rise" style="--i:7"><h3>SYN+ACK</h3><p class="body">Puertos que sirve: Telnet, RTSP, MQTT</p></div>
+</div>
+<aside>El sniffer agrupa por MAC de origen todo lo que emite cada equipo. ARP da la MAC y la IP, y con los tres primeros bytes de la MAC, el fabricante. DHCP da el nombre y una huella con la lista de opciones que pide. mDNS es la más rica: un equipo anuncia sus servicios y en el TXT a veces su modelo y firmware. SSDP dice el tipo UPnP, pero solo si el equipo lo sirve. DNS y TLS dan los dominios de su nube y la huella JA3. Y los SYN+ACK dicen qué puertos sirve, que es lo que necesito para las alertas. Descarta la MAC del propio portátil. (50 s)</aside>
+</section>

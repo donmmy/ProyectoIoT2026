@@ -83,7 +83,19 @@ x-shape.arrow { display: block; }
 <p class="lead">Identificación pasiva de dispositivos IoT en una red local</p>
 <div class="spacer"></div>
 <p class="small body">Oscar Jiang Lin · 2026</p>
-<aside>Hola, soy Oscar Jiang. Mi pregunta es cuánto hay que escuchar una red, sin enviar nada, para saber qué dispositivos IoT hay. Está pensado para auditorías de empresa sin aviso. (15 s)</aside>
+<aside>Hola, soy Oscar Jiang. Mi trabajo responde a una pregunta: cuánto hay que escuchar una red, sin enviar nada, para saber qué dispositivos IoT hay y si exponen algo. Está pensado para auditorías de empresa sin aviso. (15 s)</aside>
+</section>
+<section id="motivacion">
+<p class="eyebrow">El problema</p>
+<h2>Una auditoría sin aviso no puede hacer ruido</h2>
+<div class="two">
+<div class="card rise" style="--i:0"><h3>Lo habitual: herramientas activas</h3>
+<ul class="list"><li>Nmap y arp-scan preguntan a cada IP</li><li>Un IDS o el personal lo detectan</li><li>Pueden alterar equipos frágiles, como cámaras</li></ul></div>
+<div class="card key rise" style="--i:1"><h3>Mi enfoque: solo escuchar</h3>
+<ul class="list"><li>El portátil no envía ni un paquete</li><li>Cada equipo cuenta quién es al anunciarse</li><li>Las empresas pierden de vista su IoT (Biswas, DEF CON 29)</li></ul></div>
+</div>
+<p class="note">Siempre con autorización por escrito de la dirección y un alcance definido.</p>
+<aside>Primero, por qué pasivo. Una cámara, una televisión o un altavoz en una empresa suelen estar fuera del inventario, y eso es justo lo que se expone. Las herramientas habituales, como Nmap o arp-scan, son activas: preguntan a cada dirección, y eso lo ve un IDS o el propio personal, y además puede alterar equipos frágiles. En una auditoría sin aviso eso delata al auditor. Mi enfoque es dejar el portátil escuchando, sin enviar nada, y aprovechar que cada equipo cuenta quién es cuando se anuncia en la red. Sin aviso al personal, pero siempre con autorización por escrito de la dirección. (45 s)</aside>
 </section>
 <section id="pregunta">
 <p class="eyebrow">La investigación</p>
@@ -93,7 +105,39 @@ x-shape.arrow { display: block; }
 <div class="card rise" style="--i:0"><p class="eyebrow" style="margin:0">H1</p><h3>Las señales de difusión identifican el tipo en pocos paquetes</h3><p class="body">Fabricante por OUI, DHCP, mDNS y SSDP</p></div>
 <div class="card key rise" style="--i:1"><p class="eyebrow" style="margin:0">H2</p><h3>Ver una exposición exige el tráfico unicast</h3><p class="body">Telnet, RTSP o MQTT sin TLS no se ven desde un portátil por Wi-Fi</p></div>
 </div>
-<aside>Partí de dos hipótesis. H1: lo que los equipos anuncian por difusión, como mDNS o DHCP, basta para identificar el tipo en pocos paquetes. H2: para ver una exposición, como un Telnet abierto, hace falta el tráfico unicast del dispositivo, y un portátil por Wi-Fi no lo recibe. Lo mido en paquetes y segundos. (40 s)</aside>
+<aside>La pregunta concreta es cuántos paquetes, o cuántos segundos de escucha pasiva, bastan para identificar un dispositivo IoT y ver si expone algo sensible, y qué señal aporta más. Partí de dos hipótesis. H1: lo que los equipos anuncian por difusión, el fabricante, DHCP, mDNS o SSDP, basta para identificar el tipo en pocos paquetes. H2: para ver una exposición, como un Telnet abierto o un RTSP, hace falta el tráfico unicast del dispositivo, y un portátil conectado por Wi-Fi o a un switch no lo recibe. Las dos se miden en paquetes y en segundos. (40 s)</aside>
+</section>
+<section id="estado">
+<p class="eyebrow">Estado del arte</p>
+<h2>Qué tomo de cada trabajo</h2>
+<table class="weights" style="font-size:28px">
+<tr><th>Trabajo</th><th>Qué hace</th><th>Qué tomo</th></tr>
+<tr><td>IoT Sentinel (2017)</td><td>ML sobre los primeros paquetes</td><td>Los primeros paquetes bastan; descarto el ML</td></tr>
+<tr><td>PETS 2022 (Ahmed et al.)</td><td>188 equipos, &gt; 97 % de acierto</td><td>Cómo evaluar y la validez</td></tr>
+<tr><td>Lumos (USENIX 2022)</td><td>Encuentra cámaras ocultas</td><td>La evaluación; descarto localizar por señal</td></tr>
+<tr><td>Pyle, DEF CON 29</td><td>Los equipos revelan más al arrancar</td><td>Medir el tiempo hasta la etiqueta</td></tr>
+<tr><td>Fried, SharkFest'24</td><td>Huellas pasivas en Wireshark</td><td>Wireshark como referencia</td></tr>
+<tr><td>Iliushin, DEF CON 33</td><td>Huellas TCP y TLS (JA3)</td><td>JA3 en el instrumento</td></tr>
+<tr class="hl"><td><b>Este trabajo</b></td><td>Cuánto hay que escuchar, sin enviar nada</td><td>Reglas que el auditor puede explicar</td></tr>
+</table>
+<aside>¿Qué hay hecho? Los trabajos académicos, como IoT Sentinel o el de PETS 2022, identifican con aprendizaje automático y más del 97 % de acierto, pero con capturas largas y un conjunto etiquetado. Lumos encuentra cámaras ocultas, pero su parte de localización no responde a mi pregunta. De las charlas tomo ideas concretas: Pyle, que los equipos revelan más al arrancar; Fried, usar Wireshark como referencia; Iliushin, la huella TLS JA3. Lo que no encontré es cuánto hay que escuchar sin enviar nada, con reglas que un auditor pueda explicar. Eso es lo que aporto. (40 s)</aside>
+</section>
+<section id="cambios">
+<p class="eyebrow">Cómo cambió la investigación</p>
+<h2>De «qué tan rápido» a algo medible</h2>
+<div class="two">
+<div><h3>Cambios</h3><ul class="list" style="margin-top:24px">
+<li>«Qué tan rápido» → paquetes y segundos hasta etiqueta, confianza y alerta</li>
+<li>De tres cámaras a una real, más los equipos de casa</li>
+<li>El punto de captura pasó a ser una variable (H2)</li>
+<li>La ventana de escucha, 30 s frente a 5 min, pasó a ser la principal</li>
+<li>De la red doméstica a la auditoría de empresa</li></ul></div>
+<div><h3>Plan de la 2ª entrega</h3><ul class="list" style="margin-top:24px">
+<li><b>Hecho:</b> guardar .pcap, medir tiempos, comparar con Wireshark</li>
+<li><b>No hecho:</b> portátil como punto de acceso, Nmap, arranque de la cámara, calibrar pesos</li>
+<li><b>Descartado:</b> triaje con IA (Hito 5, opcional)</li></ul></div>
+</div>
+<aside>La pregunta cambió por el camino. Al principio era «qué tan rápido», que no se puede medir; la convertí en paquetes y segundos hasta la primera etiqueta, hasta confianza media y alta y hasta la primera alerta. Quería tres cámaras y tuve una. El punto de captura pasó a ser una variable, y la ventana de escucha se volvió la variable principal cuando vi que capturas cortas daban etiquetas distintas al mismo equipo. Del plan de la segunda entrega cumplí lo de medir con equipos reales y frente a Wireshark. No hice lo que exigía más acceso o tiempo: capturar con el portátil como punto de acceso, verificar con Nmap, capturar el arranque de la cámara y calibrar los pesos. El triaje con IA era opcional y lo descarté. (55 s)</aside>
 </section>
 <section id="flujo">
 <p class="eyebrow">Cómo funciona</p>
@@ -110,7 +154,48 @@ x-shape.arrow { display: block; }
 <div class="step rise" style="--i:4"><p class="num">5</p><h3>Salidas</h3><p class="body">Tabla, GUI, JSON, CSV y gráficas</p></div>
 </div>
 <p class="note">Modo solo escucha: no envía ni un paquete. Siempre con autorización por escrito.</p>
-<aside>El instrumento funciona en cinco pasos: captura, sniffer que agrupa por MAC lo que cada equipo cuenta de sí mismo, reglas que suman puntos, informe con alertas y salidas. En modo solo escucha no envía ni un paquete, y se usa siempre con autorización por escrito. (40 s)</aside>
+<aside>El instrumento es un escáner en Python con Scapy, y funciona en cinco pasos. Captura: escucha en vivo o lee un pcap guardado. El sniffer agrupa por MAC lo que cada equipo cuenta de sí mismo. Las reglas suman puntos por cada evidencia. El informe añade alertas, nivel de riesgo y CVE. Y las salidas: tabla, interfaz gráfica, JSON, CSV y gráficas. Tiene un descubrimiento ARP activo opcional, pero en una auditoría sin aviso se usa el modo solo escucha, que no envía ni un paquete. Para enseñar informes hay una opción que anonimiza MAC, IP y nombres. (40 s)</aside>
+</section>
+<section id="senales">
+<p class="eyebrow">Qué escucha el sniffer</p>
+<h2>Lo que cada equipo cuenta de sí mismo</h2>
+<div class="cards">
+<div class="card rise" style="--i:0"><h3>ARP</h3><p class="body">MAC e IP; fabricante por el OUI de la MAC</p></div>
+<div class="card rise" style="--i:1"><h3>DHCP</h3><p class="body">Nombre del equipo y huella de la opción 55</p></div>
+<div class="card key rise" style="--i:2"><h3>mDNS</h3><p class="body">Servicios y TXT con modelo y firmware</p></div>
+<div class="card rise" style="--i:3"><h3>SSDP</h3><p class="body">Tipo UPnP, solo si lo sirve</p></div>
+<div class="card rise" style="--i:4"><h3>DNS y TLS</h3><p class="body">Dominios de su nube, SNI y huella JA3</p></div>
+<div class="card rise" style="--i:5"><h3>WS-Discovery</h3><p class="body">Cámaras e impresoras ONVIF</p></div>
+<div class="card rise" style="--i:6"><h3>IPv6 y NTP</h3><p class="body">Más direcciones del mismo equipo</p></div>
+<div class="card rise" style="--i:7"><h3>SYN+ACK</h3><p class="body">Puertos que sirve: Telnet, RTSP, MQTT</p></div>
+</div>
+<aside>El sniffer agrupa por MAC de origen todo lo que emite cada equipo. ARP da la MAC y la IP, y con los tres primeros bytes de la MAC, el fabricante. DHCP da el nombre y una huella con la lista de opciones que pide. mDNS es la más rica: un equipo anuncia sus servicios y en el TXT a veces su modelo y firmware. SSDP dice el tipo UPnP, pero solo si el equipo lo sirve. DNS y TLS dan los dominios de su nube y la huella JA3. Y los SYN+ACK dicen qué puertos sirve, que es lo que necesito para las alertas. Descarta la MAC del propio portátil. (50 s)</aside>
+</section>
+<section id="reglas">
+<p class="eyebrow">Clasificación y exposición</p>
+<h2>Cada evidencia suma puntos</h2>
+<table class="weights" style="font-size:28px">
+<tr><th>Peso</th><th>Ejemplos de evidencia</th></tr>
+<tr class="hl"><td style="white-space:nowrap">Fuerte · 3</td><td>Servicio mDNS propio, modelo anunciado, huella DHCP o JA3, dominio de su nube, UPnP servido, puerto propietario</td></tr>
+<tr><td>Media · 2</td><td>Texto en el nombre (p. ej. «tv»), servicio mDNS común como _airplay, puerto corriente</td></tr>
+<tr><td>Débil · 1</td><td>Fabricante por OUI, preguntas mDNS, puerto genérico como 80 o 443</td></tr>
+</table>
+<div class="levels"><span class="pill">baja · 1–2</span><span class="pill">media · 3–4</span><span class="pill high">alta · 5 o más</span></div>
+<p class="note">15 reglas en rules.json · alertas por Telnet, RTSP, MQTT sin TLS y UPnP IGD · CVE opcional en NVD y CISA KEV</p>
+<aside>Las reglas están en un JSON que el auditor puede leer y editar: quince tipos de dispositivo. Cada evidencia pesa tres si es fuerte, como un modelo anunciado o el dominio de su nube; dos si es media, como la palabra «tv» en el nombre; y uno si es débil, como el fabricante o una pregunta mDNS. La suma da la confianza: uno o dos, baja; tres o cuatro, media; cinco o más, alta. Así cada etiqueta lleva sus evidencias. Para la exposición, si veo un puerto sensible servido salta una alerta, y con la opción de CVE consulto el modelo en NVD y en el catálogo KEV de CISA. (45 s)</aside>
+</section>
+<section id="entorno">
+<p class="eyebrow">Metodología</p>
+<h2>Cuatro fases y siete capturas</h2>
+<table class="weights" style="font-size:28px">
+<tr><th>Captura</th><th>Red</th><th>Duración</th><th>Para qué</th></tr>
+<tr><td>Laboratorio sintético</td><td>Ninguna</td><td>—</td><td>Que cada regla se dispare</td></tr>
+<tr><td>Universidad, 19-11</td><td>Wi-Fi compartida, 156 equipos</td><td>22–30 s</td><td>Validar frente a Wireshark</td></tr>
+<tr><td>Casa, 9-11 (×4) y 24-11</td><td>Router, cámara Ezviz, TV, Mac, móviles</td><td>30 s</td><td>Ventana corta</td></tr>
+<tr class="hl"><td>Casa, 24-11, captura2</td><td>La misma</td><td>300 s</td><td>Ventana larga</td></tr>
+</table>
+<p class="note">Métricas por equipo: paquetes y segundos hasta la 1ª etiqueta, confianza media, alta y 1ª alerta. Portátil Windows por Wi-Fi, sin modo monitor.</p>
+<aside>La metodología tuvo cuatro fases: construir el instrumento, probarlo con tráfico sintético, validarlo frente a Wireshark y medir con capturas reales. Cada fallo real volvió como corrección y como prueba automática. Las capturas: el laboratorio sintético, una Wi-Fi compartida de la universidad con 156 equipos, cinco capturas de 30 segundos en casa y una de 5 minutos. En casa están el router, la cámara Ezviz de mi familia, con permiso, una televisión LG, un MacBook y varios móviles. Para cada equipo mido paquetes y segundos hasta la primera etiqueta, hasta confianza media y alta, y hasta la primera alerta. Capturo con un portátil Windows por Wi-Fi sin modo monitor, así que solo recibo difusión, multicast y mi propio tráfico. (50 s)</aside>
 </section>
 <section id="validacion">
 <p class="eyebrow">Validación</p>
@@ -123,7 +208,7 @@ x-shape.arrow { display: block; }
 <li>Todo el TCP era portátil ↔ router: <b>ningún unicast de un IoT</b></li>
 </ul></div>
 </div>
-<aside>Para validarlo analicé el mismo fichero con mi escáner y con Wireshark: coinciden los 156 dispositivos. Y todo el TCP era entre mi portátil y el router: ni un paquete unicast de un IoT. Primera evidencia de H2. (35 s)</aside>
+<aside>Primero validé el instrumento. Con tráfico sintético, los seis equipos simulados se identifican con uno o dos paquetes y las quince reglas se disparan; pero eso solo prueba que el código hace lo diseñado, porque la IA escribió las reglas y el tráfico. La validación independiente es Wireshark: analicé el mismo fichero de una Wi-Fi de la universidad con las dos herramientas y coinciden los 156 dispositivos, y los 23 que mandan TXT de mDNS. SSDP tenía 192 mensajes, todos búsquedas: buscar no es anunciarse. Y todo el TCP era entre mi portátil y el router: ni un paquete unicast de un IoT. Es la primera evidencia de H2. (45 s)</aside>
 </section>
 <section id="tiempos">
 <p class="eyebrow">Resultados · captura de 5 minutos en casa</p>
@@ -137,7 +222,18 @@ x-shape.arrow { display: block; }
 <div class="bar-row rise" style="--i:4"><p class="who">3 equipos mudos</p><div class="bar-track"><div class="bar none"></div></div><p class="val">sin identificar</p></div>
 </div>
 <p class="note">7 de 10 identificados sin enviar nada · con 30 s, el MacBook tuvo 3 etiquetas</p>
-<aside>Resultado principal, cinco minutos en casa. El MacBook llega a confianza alta con un solo paquete, a los 9 segundos. La televisión tarda 93, porque no se anuncia antes. Los móviles solo preguntan y se quedan en baja. Con ventanas de 30 segundos el mismo MacBook salió con tres etiquetas distintas. H1 se cumple en paquetes, no en segundos: la ventana de escucha decide más que las reglas. (1 min 10 s)</aside>
+<aside>Este es el resultado principal: cinco minutos de escucha en casa. El MacBook llega a confianza alta con un solo paquete, a los 9 segundos, porque una respuesta mDNS trae a la vez el servicio y el modelo. La televisión LG tarda 93 segundos, porque no se anuncia antes. Los móviles Apple solo preguntan, y se quedan en confianza baja hacia el minuto. La cámara solo emite ARP, y tres equipos no dicen nada útil. En total, siete de diez identificados sin enviar un paquete. Y en la captura de 30 segundos de ese mismo día solo salían el router y la cámara. H1 se cumple en paquetes, no en segundos: la ventana de escucha decide más que las reglas. (50 s)</aside>
+</section>
+<section id="ventanas">
+<p class="eyebrow">Resultados · mismo equipo, distintas ventanas</p>
+<h2>Con 30 s, el MacBook tuvo tres etiquetas</h2>
+<div class="labels3">
+<div class="card rise" style="--i:0"><span class="tag bad">baja</span><h3>UPnP / multimedia</h3><p class="body">Solo buscaba por SSDP (M-SEARCH)</p></div>
+<div class="card rise" style="--i:1"><span class="tag ok">alta</span><h3>Dispositivo Apple</h3><p class="body">Llegó su respuesta mDNS con el modelo</p></div>
+<div class="card rise" style="--i:2"><span class="tag bad">baja</span><h3>Altavoz</h3><p class="body">Preguntaba por _spotify-connect</p></div>
+</div>
+<p class="note">Con 300 s: Apple, alta, en todos los equipos que se anunciaron. La TV LG fue «Apple» 56 s hasta su anuncio de Chromecast. <b>Todas las etiquetas erróneas eran de confianza baja.</b></p>
+<aside>Este es el resultado que más me sorprendió. En las cuatro capturas de 30 segundos del 9 de noviembre, el mismo MacBook salió como UPnP multimedia, como Apple con confianza alta y como altavoz, según qué señal llegara primero. Las dos erróneas venían de cosas que el Mac buscaba, no de lo que es. Y la televisión LG estuvo 56 segundos etiquetada como Apple, porque pregunta por un servicio de Apple, hasta que llegó su anuncio de Chromecast. Lo importante: todas las etiquetas erróneas tenían confianza baja. Por eso una confianza baja es una hipótesis, no un resultado. (40 s)</aside>
 </section>
 <section id="camara" class="dark">
 <p class="eyebrow">Resultados · hipótesis 2</p>
@@ -151,13 +247,53 @@ x-shape.arrow { display: block; }
 <li>Escuchar sirve para el inventario, no para ver la exposición</li>
 </ul></div>
 </div>
-<aside>La cámara es el equipo que más interesa y el que menos dice: en las seis capturas solo emite ARP. La identifico por el fabricante, con confianza baja, y no veo ningún puerto. H2 se confirma en lo observable: escuchando por Wi-Fi hago inventario, pero no veo la exposición. Capturar con el portátil como punto de acceso queda pendiente. (45 s)</aside>
+<aside>La cámara es el equipo que más interesa y el que menos dice: en las seis capturas de casa solo emite ARP, una cada 12 segundos más o menos. La identifico solo por el fabricante, Ezviz, que es evidencia débil, así que la confianza es baja. No veo ningún puerto ni hay alertas, y tampoco anuncia su modelo, así que no puedo buscar sus CVE; la televisión sí lo anuncia. Su tráfico real va a su nube, por unicast, y por Wi-Fi no llega al portátil. H2 se confirma en lo observable: escuchando por Wi-Fi hago inventario, pero no veo la exposición. (45 s)</aside>
+</section>
+<section id="problemas">
+<p class="eyebrow">Problemas y soluciones</p>
+<h2>El tráfico real encontró cuatro fallos</h2>
+<table class="weights" style="font-size:28px">
+<tr><th>Problema</th><th>Causa</th><th>Solución</th></tr>
+<tr><td>Router con la IP de un servidor de internet</td><td>Reenvía con su propia MAC</td><td>Manda la IP de ARP; si no, la privada</td></tr>
+<tr><td>7 portátiles como «UPnP»</td><td>Contaba a quien busca por SSDP</td><td>Solo cuenta quien sirve UPnP</td></tr>
+<tr class="hl"><td>MacBook como NAS o altavoz</td><td>Leía preguntas mDNS como anuncios</td><td>Solo respuestas; preguntas, pista débil</td></tr>
+<tr><td>Mi portátil como un equipo más</td><td>En un .pcap no se sabe cuál es</td><td>Opción --ignore-mac</td></tr>
+</table>
+<p class="note">Ninguna prueba sintética los vio: la IA escribió el código y el tráfico de prueba. Cada fallo tiene ahora su prueba de regresión.</p>
+<aside>Las capturas reales encontraron cuatro fallos que las pruebas sintéticas no veían. El router aparecía con la IP de un servidor de internet, porque reenvía ese tráfico con su MAC: ahora manda la IP de ARP. Siete portátiles salían como UPnP porque contaba a quien busca por SSDP, no a quien sirve. El más importante: leía las preguntas mDNS del Mac como si fueran servicios que anuncia, y por eso salía como NAS o altavoz. Y mi propio portátil aparecía al analizar un pcap, de ahí la opción ignore-mac. ¿Por qué no lo vieron las pruebas? Porque la IA escribió el código y también el tráfico de prueba, y compartían las mismas suposiciones. Cada fallo tiene ahora su prueba de regresión. (50 s)</aside>
+</section>
+<section id="discusion">
+<p class="eyebrow">Discusión</p>
+<h2>Qué significan los resultados</h2>
+<div class="hyp">
+<div class="card rise" style="--i:0"><p class="eyebrow" style="margin:0">H1 · se cumple en parte</p><h3>Pocos paquetes no es pocos segundos</h3><p class="body">Un anuncio mDNS identifica en 1 paquete, pero llega cuando el equipo quiere: la TV tardó 93 s</p></div>
+<div class="card key rise" style="--i:1"><p class="eyebrow" style="margin:0">H2 · se confirma en lo observable</p><h3>Ni un unicast de un IoT, ninguna alerta</h3><p class="body">No se ha probado lo contrario: que con el unicast visible aparezcan las alertas</p></div>
+</div>
+<p class="note">Señal más útil: mDNS (Apple y TV). El OUI identificó la cámara, pero falla con MAC aleatorias. SSDP, solo un equipo más.</p>
+<aside>Pongo todo junto. H1 se cumple en parte: en paquetes sí, uno basta si es un anuncio mDNS, pero el anuncio llega cuando el equipo quiere; la televisión tardó 93 segundos. H2 se confirma en lo observable: en siete capturas no vi ni un paquete unicast de un IoT, y no hubo alertas. Pero ojo, no he probado lo contrario, que con el unicast visible aparezcan. ¿Qué señal aporta más? mDNS identificó a todos los Apple y a la televisión. El fabricante identificó a la cámara, pero no sirve con MAC aleatorias, que usan casi todos los móviles. SSDP solo aportó un equipo más. Esta comparación es cualitativa: no llegué a quitar las señales una a una. (50 s)</aside>
+</section>
+<section id="limitaciones" class="dark">
+<p class="eyebrow">Limitaciones y validez</p>
+<h2>Qué se puede y qué no se puede generalizar</h2>
+<div class="two">
+<div><h3>Limitaciones</h3><ul class="list" style="margin-top:24px">
+<li>Diez equipos y una red: sin exactitud con sentido</li>
+<li>Pesos sin calibrar: los propuso la IA, los aprobé yo</li>
+<li>Sin captura del unicast (portátil como punto de acceso)</li>
+<li>Una sola captura larga</li>
+<li>Tres equipos mudos sin saber qué son</li></ul></div>
+<div><h3>Validez</h3><ul class="list" style="margin-top:24px">
+<li><b>Interna, buena:</b> 220 pruebas, 156/156 con Wireshark, un test por fallo real</li>
+<li><b>Externa, baja:</b> los tiempos son de mi red</li>
+<li><b>Generalizable:</b> la ventana manda, la confianza baja no es fiable, sin unicast no hay exposición</li></ul></div>
+</div>
+<aside>Limitaciones. Diez equipos y una red no permiten calcular una exactitud con sentido; la herramienta evaluate.py está lista, pero sin una verdad completa no la he aplicado. Los pesos no están calibrados: los propuso la IA y los aprobé yo. No capturé el unicast, que era el contraste directo de H2. Hay una sola captura larga, y tres equipos que no hablaron. Por eso, la validez interna del instrumento es buena: 220 pruebas, 156 de 156 con Wireshark y una prueba por cada fallo real. La externa es baja: mis tiempos no se generalizan. Lo que sí se generaliza es cualitativo: la ventana manda, la confianza baja no es fiable y sin unicast no se ve la exposición. (50 s)</aside>
 </section>
 <section id="demo" class="accent">
 <p class="eyebrow" style="color:#14213D">Demostración</p>
 <h1>Veámoslo en marcha</h1>
 <p class="lead">Solo escucha en mi red de laboratorio · vídeo grabado como respaldo</p>
-<aside>Abro la interfaz, elijo Solo escucha, 60 s, y pulso Iniciar. Enseño la tabla, las evidencias de un dispositivo y las gráficas. Plan B: el vídeo grabado; si falla, ejemplos/ejemplo_lab.pcap. (1 min 15 s)</aside>
+<aside>Ahora lo enseño en marcha. Abro la interfaz, elijo Solo escucha, 60 segundos, y pulso Iniciar. Mientras escucha explico el resumen por protocolo. Enseño la tabla, selecciono un dispositivo y sus evidencias con su peso, y las gráficas. Si da tiempo, abro un informe con un CVE. Plan B: el vídeo grabado; si falla, ejemplos/ejemplo_lab.pcap. (2 min 30 s)</aside>
 </section>
 <section id="ia" class="dark">
 <p class="eyebrow">Inteligencia artificial</p>
@@ -168,7 +304,7 @@ x-shape.arrow { display: block; }
 <div class="card rise" style="--i:1"><h3>En el desarrollo</h3>
 <ul class="list"><li>Claude: código, pruebas y documentación</li><li>Qwen y Kiro: propuestas de mejora</li><li>Yo decidía y revisaba; todo registrado en docs/AI_USAGE.md</li><li>Verificación: pruebas, Wireshark y mi conocimiento de la red</li></ul></div>
 </div>
-<aside>La herramienta no usa IA: son reglas legibles. En el desarrollo usé Claude para código, pruebas y documentación; yo decidía y revisaba, y lo verifiqué con pruebas y Wireshark. Todo está en AI_USAGE.md. (35 s)</aside>
+<aside>Sobre la IA. La herramienta no usa ningún modelo: son reglas legibles, y funciona sin conexión salvo la búsqueda opcional de CVE, que envía modelos y fabricantes, nunca MAC, IP ni nombres. En el desarrollo sí usé IA: Claude Code como agente para el código, las 220 pruebas y la documentación, y Qwen y Kiro para proponer mejoras. Yo decidía y revisaba: la pregunta, la red, las capturas y qué equipo es cada uno. Y corregí a la IA dos veces: supuso qué equipo era la televisión y afirmó que el Mac compartía archivos cuando solo los buscaba. Lo verifiqué con pruebas, integración continua, Wireshark y mi conocimiento de la red. Todo está en AI_USAGE.md. (50 s)</aside>
 </section>
 <section id="conclusiones">
 <p class="eyebrow">Conclusiones</p>
@@ -177,10 +313,11 @@ x-shape.arrow { display: block; }
 <li>Escuchar basta para el inventario, no para ver la exposición</li>
 <li>El tiempo de escucha importa más que el número de paquetes: 30 s son pocos</li>
 <li>Una etiqueta de confianza baja es una hipótesis</li>
+<li>Hay que separar lo que un equipo dice de sí mismo de lo que pregunta</li>
 <li>Futuro: portátil como punto de acceso, más redes y calibrar con evaluate.py</li>
 </ul>
 <p class="note">Sin vulnerabilidades nuevas: no hay ninguna divulgación en curso.</p>
-<aside>Escuchar basta para el inventario, no para la exposición; el tiempo de escucha importa más que los paquetes; y una etiqueta baja es una hipótesis. No he encontrado vulnerabilidades nuevas, así que no hay divulgación en curso. (35 s)</aside>
+<aside>Para terminar. Escuchar basta para el inventario, no para la exposición. El tiempo de escucha importa más que los paquetes: treinta segundos son pocos, cinco minutos dieron etiquetas correctas. Una etiqueta de confianza baja es una hipótesis. Hay que distinguir lo que un equipo dice de sí mismo de lo que pregunta. Y el tráfico real es la única validación independiente de un código escrito con IA. Para un auditor, el impacto es práctico: dejar el portátil escuchando unos minutos da un inventario sin que un IDS lo note, y marca el límite: para ver la exposición hace falta una fase con acceso al unicast. Como trabajo futuro: el portátil como punto de acceso, más redes y calibrar con evaluate.py. No he encontrado vulnerabilidades nuevas, así que no hay divulgación en curso. (55 s)</aside>
 </section>
 <section id="gracias" class="dark">
 <div class="spacer"></div>
