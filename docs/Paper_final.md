@@ -23,11 +23,11 @@ El objetivo general es prevenir la exposición de dispositivos IoT (cámaras, te
 
 | Cambio | Motivo |
 |---|---|
-| «Qué tan rápido» se convirtió en paquetes y segundos hasta la primera etiqueta, hasta confianza media y alta, y hasta la primera alerta | La formulación original no era medible |
+| «Qué tan rápido» se convirtió en paquetes y segundos hasta la primera etiqueta, hasta confianza media y alta, y hasta la primera alerta | La formulación original no era medible. El autor planteó la pregunta y las hipótesis; la IA las reformuló así para que se pudieran medir |
 | De tres cámaras a una sola cámara real, más los equipos de la red de casa | Solo se disponía de una cámara; la comparación entre modelos quedó fuera |
 | El punto de captura pasó a ser una variable (H2) | Un switch o el Wi-Fi ocultan el tráfico unicast, y eso ya es un resultado |
-| Se descartó localizar el dispositivo por intensidad de señal | No responde a la pregunta; es el objetivo de Lumos |
-| La ventana de escucha (30 s frente a 5 min) pasó a ser la variable principal | Las capturas cortas daban etiquetas distintas al mismo equipo |
+| Se descartó localizar el dispositivo por intensidad de señal | No responde a la pregunta; es el objetivo de Lumos. Lo propuso la IA y el autor lo aceptó |
+| La ventana de escucha (30 s frente a 5 min) pasó a ser la variable principal | Las capturas cortas daban etiquetas distintas al mismo equipo. Empezó porque el autor no encontraba el MacBook en muchas ejecuciones (ARP y escucha) y sospechó que se escuchaba demasiado poco; el autor y la IA lo comprobaron juntos con una captura de 5 minutos, que dio etiquetas más certeras |
 | De la red doméstica a la auditoría de empresa sin aviso | Justifica el enfoque pasivo: el ARP scan activo lo detecta un IDS |
 | El triaje con IA (Hito 5) se dejó sin hacer | Era opcional; antes había que medir con dispositivos reales |
 
@@ -68,8 +68,6 @@ La identificación pasiva de dispositivos IoT se ha estudiado desde dos lados: l
 | Nmap, arp-scan, Wireshark, Microsoft Defender for IoT | Descubrimiento activo, captura y solución comercial | Nmap y arp-scan son activos y los detecta un IDS; Defender es comercial y cerrado |
 
 **Qué aporta esta investigación.** Los trabajos académicos miden la exactitud con capturas largas y modelos entrenados, y las herramientas habituales son activas. Este trabajo mide otra cosa: **cuánto hay que escuchar** sin enviar nada, con reglas legibles que el auditor puede explicar, y en qué casos la escucha pasiva no basta (el tráfico unicast). Además, documenta un error de interpretación que no aparece en las fuentes consultadas: tratar las preguntas mDNS de un equipo como si describieran al propio equipo.
-
-**Pendiente de verificar.** Las cifras de PETS 2022 y las firmas de Iliushin proceden del análisis de la primera entrega, no de una nueva lectura del artículo y la grabación completos.
 
 ## 3. Metodología
 
@@ -156,7 +154,7 @@ En la captura corta de ese mismo día (`captura.pcap`, 30 s), con la misma versi
 
 ## 5. Problemas y soluciones
 
-Los cuatro primeros los encontró el tráfico real y ninguna prueba sintética: el mismo asistente escribió el código y el tráfico de prueba, así que compartían suposiciones. Cada corrección quedó como prueba automática, la mayoría en `tests/test_prueba_real.py`.
+Los cuatro primeros los encontró el tráfico real y ninguna prueba sintética: el mismo asistente escribió el código y el tráfico de prueba, así que compartían suposiciones. El autor pidió corregirlos; la IA diseñó e implementó las soluciones y el autor las comprobó con sus equipos. Cada corrección quedó como prueba automática, la mayoría en `tests/test_prueba_real.py`.
 
 | Problema | Causa | Solución |
 |---|---|---|
@@ -231,11 +229,12 @@ La herramienta no usa ningún modelo de IA al ejecutarse: clasifica con reglas l
 
 | Sin IA (autor) | Con IA |
 |---|---|
-| La motivación, la pregunta y el alcance | El código del escáner, las 15 reglas y sus pesos |
+| La motivación y el alcance | El código del escáner, las 15 reglas y sus pesos |
+| La pregunta y las hipótesis | Su reformulación, para que se midieran en paquetes y segundos |
 | Elegir qué se hace en cada paso y aprobar cada cambio | Las 220 pruebas y el tráfico sintético |
 | Montar la red, capturar y conocer qué equipo es cada uno | La medición de tiempos sobre las capturas |
 | Detectar que el MacBook estaba apagado y corregir suposiciones de la IA | La primera interpretación de las capturas |
-| Reformular el caso de uso hacia la auditoría sin aviso | La redacción de este paper, a partir del repositorio |
+| Reformular el caso de uso hacia la auditoría sin aviso | La redacción de toda la documentación: memorias, este paper, README y documentos técnicos |
 | La lectura y el primer análisis de las seis charlas (1ª entrega) | Profundizar en las charlas a partir de ese análisis del autor |
 | La exposición oral y su defensa | El guion y las diapositivas, como borrador |
 
@@ -252,7 +251,7 @@ La herramienta no usa ningún modelo de IA al ejecutarse: clasifica con reglas l
 
 ### Registro de uso
 
-Adjunto en el repositorio: `docs/AI_USAGE.md` (23 entradas con fecha, asistente, parte del trabajo y prompt) y `docs/AGENT.md` (decisiones y sesiones). Los commits hechos con IA llevan la línea `Co-Authored-By`.
+Adjunto en el repositorio: `docs/AI_USAGE.md` (28 entradas con fecha, asistente, parte del trabajo y prompt) y `docs/AGENT.md` (decisiones y sesiones). Los commits hechos con IA llevan la línea `Co-Authored-By`.
 
 ## Referencias
 
