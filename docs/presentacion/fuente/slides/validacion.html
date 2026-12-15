@@ -1,0 +1,13 @@
+<section id="validacion">
+<p class="eyebrow">Validación</p>
+<h2>El escáner ve lo mismo que Wireshark</h2>
+<div class="two">
+<div><p class="big">156 / 156</p><p class="lead">dispositivos coinciden en una Wi-Fi compartida</p></div>
+<div><ul class="list" style="font-size:32px">
+<li>23 de 23 con TXT de mDNS (modelo en 21)</li>
+<li>192 M-SEARCH de SSDP: 0 aparatos UPnP. Buscar no es anunciarse</li>
+<li>Todo el TCP era portátil ↔ router: <b>ningún unicast de un IoT</b></li>
+</ul></div>
+</div>
+<aside>Para validarlo analicé el mismo fichero con mi escáner y con Wireshark: coinciden los 156 dispositivos. Y todo el TCP era entre mi portátil y el router: ni un paquete unicast de un IoT. Primera evidencia de H2. (35 s)</aside>
+</section>

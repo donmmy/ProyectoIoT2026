@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Cuánto hay que escuchar? Identificación pasiva de IoT</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&display=swap">
+<style>
+body { font-family: 'Inter', Arial, sans-serif; color: #14213D; }
+section { padding: 128px; background: #F7F6F2; color: #14213D; display: flex; flex-direction: column; box-sizing: border-box; }
+section.dark { background: #14213D; color: #F2EFE8; }
+section.accent { background: #E8833A; color: #14213D; justify-content: center; }
+h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; margin: 0; }
+h1 { font-size: 120px; line-height: 1.05; font-weight: 700; }
+h2 { font-size: 72px; line-height: 1.1; font-weight: 700; }
+h3 { font-size: 44px; line-height: 1.15; font-weight: 600; }
+p { margin: 0; font-size: 32px; line-height: 1.4; }
+.eyebrow { font-size: 26px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #B4511A; margin-bottom: 24px; }
+.dark .eyebrow { color: #F0A46B; }
+.lead { font-size: 44px; line-height: 1.3; color: #3D4A63; margin-top: 32px; }
+.dark .lead { color: #C9D2E3; }
+.accent .lead { color: #14213D; }
+.body { color: #3D4A63; }
+.dark .body { color: #C9D2E3; }
+.small { font-size: 26px; }
+.spacer { flex: 1; }
+.note { margin-top: 56px; font-size: 32px; color: #3D4A63; }
+.dark .note { color: #C9D2E3; }
+.cards { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 32px; margin-top: 64px; }
+.card { background: #ECE9E1; border-radius: 16px; padding: 40px; display: flex; flex-direction: column; gap: 16px; }
+.dark .card { background: #22325A; }
+.card .body { font-size: 26px; line-height: 1.4; }
+.card.key { background: #FBE3D0; border: 3px solid #E8833A; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 64px; }
+.list { margin: 0; padding-left: 40px; font-size: 28px; line-height: 1.5; color: #3D4A63; }
+.dark .list { color: #C9D2E3; }
+.biglist { margin: 64px 0 0 0; padding-left: 48px; font-size: 40px; line-height: 1.6; color: #3D4A63; }
+.flow { display: flex; align-items: center; justify-content: space-between; margin-top: 72px; }
+.step { width: 284px; box-sizing: border-box; background: #ECE9E1; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 12px; }
+.step.key { background: #FBE3D0; border: 3px solid #E8833A; }
+.step .num { font-size: 26px; font-weight: 600; color: #B4511A; }
+.step .body { font-size: 26px; line-height: 1.4; }
+.arrow { width: 40px; height: 20px; background: #8A93A6; }
+.weights { width: 1664px; margin-top: 56px; font-size: 32px; color: #14213D; }
+.levels { display: flex; gap: 24px; margin-top: 48px; }
+.pill { font-size: 28px; font-weight: 600; padding: 16px 32px; border-radius: 999px; background: #ECE9E1; color: #14213D; }
+.pill.high { background: #14213D; color: #F2EFE8; }
+.rise { animation: rise 600ms ease-out both; animation-delay: calc(var(--i, 0) * 120ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.weights th, .weights td { text-align: left; padding: 14px 16px; border-bottom: 2px solid #DAD6CC; vertical-align: top; }
+.weights th { font-size: 26px; text-transform: uppercase; letter-spacing: 1px; color: #B4511A; }
+.weights tr.hl td { background: #FBE3D0; }
+.bars { margin-top: 56px; display: flex; flex-direction: column; gap: 26px; }
+.bar-row { display: grid; grid-template-columns: 340px 1fr 330px; align-items: center; gap: 28px; }
+.bar-row .who { font-size: 30px; font-weight: 600; }
+.bar-track { position: relative; height: 44px; background: #ECE9E1; border-radius: 8px; }
+.bar { position: absolute; left: 0; top: 0; height: 44px; border-radius: 8px; background: #14213D; }
+.bar.low { background: #8A93A6; }
+.bar.none { background: transparent; border: 3px dashed #8A93A6; box-sizing: border-box; width: 100%; }
+.bar-row .val { font-size: 28px; color: #3D4A63; }
+.axis { display: grid; grid-template-columns: 340px 1fr 330px; gap: 28px; font-size: 24px; color: #8A93A6; }
+.axis div:nth-child(2) { display: flex; justify-content: space-between; }
+.big { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 140px; font-weight: 700; line-height: 1; color: #B4511A; }
+.dark .big { color: #F0A46B; }
+.labels3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; margin-top: 56px; }
+.tag { font-size: 26px; font-weight: 600; padding: 8px 20px; border-radius: 999px; background: #ECE9E1; align-self: flex-start; }
+.tag.ok { background: #14213D; color: #F2EFE8; }
+.tag.bad { background: #F3C7C0; color: #7A1F12; }
+.hyp { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 56px; }
+
+html, body { margin: 0; height: 100%; background: #0b1020; overflow: hidden; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center; }
+#stage > section { position: absolute; inset: 0; width: 1920px; height: 1080px; display: none; }
+#stage > section.on { display: flex; }
+section aside { display: none; }
+x-shape.arrow { display: block; }
+#notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 30vh; overflow: auto; background: rgba(0,0,0,.85); color: #fff; font: 18px/1.4 Arial, sans-serif; padding: 12px 20px; display: none; }
+#notes.on { display: block; }
+#count { position: fixed; right: 12px; top: 8px; color: #8A93A6; font: 14px Arial, sans-serif; }
+</style></head><body>
+<div id="stage">
+<section id="cover" class="dark" data-transition="fade">
+<p class="eyebrow">Desarrollo de Herramientas de Ciberseguridad</p>
+<h1>¿Cuánto hay que escuchar?</h1>
+<p class="lead">Identificación pasiva de dispositivos IoT en una red local</p>
+<div class="spacer"></div>
+<p class="small body">Oscar Jiang Lin · 2026</p>
+<aside>Hola, soy Oscar Jiang. Mi pregunta es cuánto hay que escuchar una red, sin enviar nada, para saber qué dispositivos IoT hay. Está pensado para auditorías de empresa sin aviso. (15 s)</aside>
+</section>
+<section id="pregunta">
+<p class="eyebrow">La investigación</p>
+<h2>¿Cuánto hay que escuchar para saber qué hay en una red?</h2>
+<p class="lead">Paquetes y segundos de escucha pasiva hasta identificar un dispositivo IoT y ver si expone algo sensible.</p>
+<div class="hyp">
+<div class="card rise" style="--i:0"><p class="eyebrow" style="margin:0">H1</p><h3>Las señales de difusión identifican el tipo en pocos paquetes</h3><p class="body">Fabricante por OUI, DHCP, mDNS y SSDP</p></div>
+<div class="card key rise" style="--i:1"><p class="eyebrow" style="margin:0">H2</p><h3>Ver una exposición exige el tráfico unicast</h3><p class="body">Telnet, RTSP o MQTT sin TLS no se ven desde un portátil por Wi-Fi</p></div>
+</div>
+<aside>Partí de dos hipótesis. H1: lo que los equipos anuncian por difusión, como mDNS o DHCP, basta para identificar el tipo en pocos paquetes. H2: para ver una exposición, como un Telnet abierto, hace falta el tráfico unicast del dispositivo, y un portátil por Wi-Fi no lo recibe. Lo mido en paquetes y segundos. (40 s)</aside>
+</section>
+<section id="flujo">
+<p class="eyebrow">Cómo funciona</p>
+<h2>Cinco etapas, de los paquetes al informe</h2>
+<div class="flow">
+<div class="step rise" style="--i:0"><p class="num">1</p><h3>Captura</h3><p class="body">Escucha en vivo o lee un .pcap</p></div>
+<x-shape kind="arrow-right" class="arrow"></x-shape>
+<div class="step rise" style="--i:1"><p class="num">2</p><h3>Sniffer</h3><p class="body">DHCP, mDNS, DNS, SSDP, TLS e IPv6</p></div>
+<x-shape kind="arrow-right" class="arrow"></x-shape>
+<div class="step key rise" style="--i:2"><p class="num">3</p><h3>Reglas</h3><p class="body">Cada evidencia suma puntos</p></div>
+<x-shape kind="arrow-right" class="arrow"></x-shape>
+<div class="step rise" style="--i:3"><p class="num">4</p><h3>Informe</h3><p class="body">Alertas, riesgo y CVE</p></div>
+<x-shape kind="arrow-right" class="arrow"></x-shape>
+<div class="step rise" style="--i:4"><p class="num">5</p><h3>Salidas</h3><p class="body">Tabla, GUI, JSON, CSV y gráficas</p></div>
+</div>
+<p class="note">Modo solo escucha: no envía ni un paquete. Siempre con autorización por escrito.</p>
+<aside>El instrumento funciona en cinco pasos: captura, sniffer que agrupa por MAC lo que cada equipo cuenta de sí mismo, reglas que suman puntos, informe con alertas y salidas. En modo solo escucha no envía ni un paquete, y se usa siempre con autorización por escrito. (40 s)</aside>
+</section>
+<section id="validacion">
+<p class="eyebrow">Validación</p>
+<h2>El escáner ve lo mismo que Wireshark</h2>
+<div class="two">
+<div><p class="big">156 / 156</p><p class="lead">dispositivos coinciden en una Wi-Fi compartida</p></div>
+<div><ul class="list" style="font-size:32px">
+<li>23 de 23 con TXT de mDNS (modelo en 21)</li>
+<li>192 M-SEARCH de SSDP: 0 aparatos UPnP. Buscar no es anunciarse</li>
+<li>Todo el TCP era portátil ↔ router: <b>ningún unicast de un IoT</b></li>
+</ul></div>
+</div>
+<aside>Para validarlo analicé el mismo fichero con mi escáner y con Wireshark: coinciden los 156 dispositivos. Y todo el TCP era entre mi portátil y el router: ni un paquete unicast de un IoT. Primera evidencia de H2. (35 s)</aside>
+</section>
+<section id="tiempos">
+<p class="eyebrow">Resultados · captura de 5 minutos en casa</p>
+<h2>Un paquete puede bastar, pero llega cuando quiere</h2>
+<div class="bars">
+<div class="axis"><div></div><div><span>0 s</span><span>100 s</span><span>200 s</span><span>300 s</span></div><div></div></div>
+<div class="bar-row rise" style="--i:0"><p class="who">MacBook</p><div class="bar-track"><div class="bar" style="width:3%"></div></div><p class="val">9 s · alta · 1 paquete</p></div>
+<div class="bar-row rise" style="--i:1"><p class="who">Televisión LG</p><div class="bar-track"><div class="bar" style="width:31%"></div></div><p class="val">93 s · alta</p></div>
+<div class="bar-row rise" style="--i:2"><p class="who">Móviles Apple</p><div class="bar-track"><div class="bar low" style="width:21%"></div></div><p class="val">55–63 s · solo baja</p></div>
+<div class="bar-row rise" style="--i:3"><p class="who">Cámara Ezviz</p><div class="bar-track"><div class="bar none"></div></div><p class="val">solo ARP · baja</p></div>
+<div class="bar-row rise" style="--i:4"><p class="who">3 equipos mudos</p><div class="bar-track"><div class="bar none"></div></div><p class="val">sin identificar</p></div>
+</div>
+<p class="note">7 de 10 identificados sin enviar nada · con 30 s, el MacBook tuvo 3 etiquetas</p>
+<aside>Resultado principal, cinco minutos en casa. El MacBook llega a confianza alta con un solo paquete, a los 9 segundos. La televisión tarda 93, porque no se anuncia antes. Los móviles solo preguntan y se quedan en baja. Con ventanas de 30 segundos el mismo MacBook salió con tres etiquetas distintas. H1 se cumple en paquetes, no en segundos: la ventana de escucha decide más que las reglas. (1 min 10 s)</aside>
+</section>
+<section id="camara" class="dark">
+<p class="eyebrow">Resultados · hipótesis 2</p>
+<h2>La cámara solo habla ARP</h2>
+<div class="two">
+<div><p class="big">6 / 6</p><p class="lead">capturas en las que la cámara solo emite ARP, cada 12 s</p></div>
+<div><ul class="list" style="font-size:32px">
+<li>Se identifica solo por el fabricante (Ezviz): confianza baja</li>
+<li>Ningún puerto visto, ninguna alerta</li>
+<li>Su tráfico con la nube es unicast y no llega al portátil</li>
+<li>Escuchar sirve para el inventario, no para ver la exposición</li>
+</ul></div>
+</div>
+<aside>La cámara es el equipo que más interesa y el que menos dice: en las seis capturas solo emite ARP. La identifico por el fabricante, con confianza baja, y no veo ningún puerto. H2 se confirma en lo observable: escuchando por Wi-Fi hago inventario, pero no veo la exposición. Capturar con el portátil como punto de acceso queda pendiente. (45 s)</aside>
+</section>
+<section id="demo" class="accent">
+<p class="eyebrow" style="color:#14213D">Demostración</p>
+<h1>Veámoslo en marcha</h1>
+<p class="lead">Solo escucha en mi red de laboratorio · vídeo grabado como respaldo</p>
+<aside>Abro la interfaz, elijo Solo escucha, 60 s, y pulso Iniciar. Enseño la tabla, las evidencias de un dispositivo y las gráficas. Plan B: el vídeo grabado; si falla, ejemplos/ejemplo_lab.pcap. (1 min 15 s)</aside>
+</section>
+<section id="ia" class="dark">
+<p class="eyebrow">Inteligencia artificial</p>
+<h2>La herramienta no usa IA; el desarrollo sí</h2>
+<div class="two">
+<div class="card rise" style="--i:0"><h3>En la herramienta</h3>
+<ul class="list"><li>Ningún modelo: reglas que se pueden leer y editar</li><li>Solo sale de la red la búsqueda opcional de CVE</li><li>Se envían modelos y fabricantes, nunca MAC, IP ni nombres</li></ul></div>
+<div class="card rise" style="--i:1"><h3>En el desarrollo</h3>
+<ul class="list"><li>Claude: código, pruebas y documentación</li><li>Qwen y Kiro: propuestas de mejora</li><li>Yo decidía y revisaba; todo registrado en docs/AI_USAGE.md</li><li>Verificación: pruebas, Wireshark y mi conocimiento de la red</li></ul></div>
+</div>
+<aside>La herramienta no usa IA: son reglas legibles. En el desarrollo usé Claude para código, pruebas y documentación; yo decidía y revisaba, y lo verifiqué con pruebas y Wireshark. Todo está en AI_USAGE.md. (35 s)</aside>
+</section>
+<section id="conclusiones">
+<p class="eyebrow">Conclusiones</p>
+<h2>Qué he aprendido</h2>
+<ul class="biglist" style="font-size:36px">
+<li>Escuchar basta para el inventario, no para ver la exposición</li>
+<li>El tiempo de escucha importa más que el número de paquetes: 30 s son pocos</li>
+<li>Una etiqueta de confianza baja es una hipótesis</li>
+<li>Futuro: portátil como punto de acceso, más redes y calibrar con evaluate.py</li>
+</ul>
+<p class="note">Sin vulnerabilidades nuevas: no hay ninguna divulgación en curso.</p>
+<aside>Escuchar basta para el inventario, no para la exposición; el tiempo de escucha importa más que los paquetes; y una etiqueta baja es una hipótesis. No he encontrado vulnerabilidades nuevas, así que no hay divulgación en curso. (35 s)</aside>
+</section>
+<section id="gracias" class="dark">
+<div class="spacer"></div>
+<h1>Gracias</h1>
+<p class="lead">¿Preguntas?</p>
+<div class="spacer"></div>
+<p class="small body">Código e instrucciones: github.com/donmmy/ProyectoIoT2026</p>
+<aside>Gracias, ¿alguna pregunta? (5 s)</aside>
+</section>
+</div>
+<div id="notes"></div><div id="count"></div>
+<script>
+const s = [...document.querySelectorAll('#stage > section')]; let i = 0;
+const notes = document.getElementById('notes'), count = document.getElementById('count');
+function fit() { const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  document.getElementById('stage').style.transform = `translate(-50%,-50%) scale(${k})`; }
+function show(n) { i = Math.max(0, Math.min(s.length - 1, n)); s.forEach((x, j) => x.classList.toggle('on', j === i));
+  const a = s[i].querySelector('aside'); notes.textContent = a ? a.textContent : ''; count.textContent = (i + 1) + ' / ' + s.length; }
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) show(i + 1);
+  else if (['ArrowLeft', 'PageUp'].includes(e.key)) show(i - 1);
+  else if (e.key === 'n' || e.key === 'N') notes.classList.toggle('on');
+  else if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen();
+});
+addEventListener('click', e => { if (!notes.contains(e.target)) show(i + 1); });
+addEventListener('resize', fit); fit(); show(0);
+</script>
+</body></html>
